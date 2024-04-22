@@ -1,0 +1,32 @@
+/*************************************************************************
+    > File Name: src/main.cpp
+    > Author: ARTC
+    > Descripttion:
+    > Created Time: 2023-10-30
+ ************************************************************************/
+
+#include "Signal.h"
+#include "Log_Message.h"
+#include "auto_version.h"
+#include "LPR_Mng.h"
+#include "UploadHttpClient.h"
+
+int main(void)
+{
+	LOG_INIT("ArtcLog");
+	create_signal_capture();
+	log_message(INFO, "============= Soft version:%s  Compile Time: %s =============", VERSION, COMPILEDATE);
+
+	// 第一次初始化 接收车牌识别数据设备
+	LPR_Mng* pLPR_Mng = LPR_Mng::getInstance();
+	
+	// 第一次初始化 上传车牌识别数据设备
+	UploadHttpClient* pUploadClient = UploadHttpClient::getInstance();
+
+	while(1){
+		sleep(10);
+	}
+
+	pLPR_Mng->stopLPRMng();
+	return 0;
+}
