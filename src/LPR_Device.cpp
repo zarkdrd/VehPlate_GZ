@@ -505,36 +505,36 @@ int doAsyncRecvPacket(SOCKET client,int packetSize,char fileName[])
                     free(smallImageData);
 
 				}
-				else if(strstr(jsonstr, "\"cmd\":\"get_snapshot\"") != NULL)
-				{
-					printf("get_snapshot responsed\n");
-					log_message(INFO,"get_snapshot responsed");
-					pLPRMng->uploadCapturePicture(jsonstr);
-				}
-				else if(strstr(jsonstr, "\"cmd\":\"set_time\"") != NULL)
-				{
-					printf("set_time responsed\n");
-					log_message(INFO,"set_time responsed");
-					pLPRMng->uploadAdjustTimeResult(jsonstr);
-				}
-				else if(strstr(jsonstr, "\"cmd\":\"set_osd_para\"") != NULL)
-				{
-					printf("set_osd_para responsed\n");
-					log_message(INFO,"set_osd_para responsed");
-					pLPRMng->uploadSetOsdResult(jsonstr);
-				}
-				else if(strstr(jsonstr, "\"cmd\":\"get_rtsp_uri\"") != NULL)
-				{
-					printf("get_rtsp_uri responsed\n");
-					log_message(INFO,"get_rtsp_uri responsed");
-					pLPRMng->uploadRtspUrl(jsonstr);
-				}
-				else if(strstr(jsonstr, "\"cmd\":\"reboot_dev\"") != NULL)
-				{
-					printf("reboot_dev responsed\n");
-					log_message(INFO,"reboot_dev responsed");
-					pLPRMng->uploadRestartCameraResult(jsonstr);
-				}
+				// else if(strstr(jsonstr, "\"cmd\":\"get_snapshot\"") != NULL)
+				// {
+				// 	printf("get_snapshot responsed\n");
+				// 	log_message(INFO,"get_snapshot responsed");
+				// 	pLPRMng->uploadCapturePicture(jsonstr);
+				// }
+				// else if(strstr(jsonstr, "\"cmd\":\"set_time\"") != NULL)
+				// {
+				// 	printf("set_time responsed\n");
+				// 	log_message(INFO,"set_time responsed");
+				// 	pLPRMng->uploadAdjustTimeResult(jsonstr);
+				// }
+				// else if(strstr(jsonstr, "\"cmd\":\"set_osd_para\"") != NULL)
+				// {
+				// 	printf("set_osd_para responsed\n");
+				// 	log_message(INFO,"set_osd_para responsed");
+				// 	pLPRMng->uploadSetOsdResult(jsonstr);
+				// }
+				// else if(strstr(jsonstr, "\"cmd\":\"get_rtsp_uri\"") != NULL)
+				// {
+				// 	printf("get_rtsp_uri responsed\n");
+				// 	log_message(INFO,"get_rtsp_uri responsed");
+				// 	pLPRMng->uploadRtspUrl(jsonstr);
+				// }
+				// else if(strstr(jsonstr, "\"cmd\":\"reboot_dev\"") != NULL)
+				// {
+				// 	printf("reboot_dev responsed\n");
+				// 	log_message(INFO,"reboot_dev responsed");
+				// 	pLPRMng->uploadRestartCameraResult(jsonstr);
+				// }
                 else
                 {
 					printf("un-handled msg!\n");
@@ -647,12 +647,13 @@ SOCKET connetServer(const char *ip, int port, int block)
 	addr.sin_addr.s_addr= ip_addr;
 	if(connect(client,(struct sockaddr *)&addr,sizeof(addr))!=0)
 	{
-		printf("connect error/n");
+		// printf("connect error/n");
 		closeSocket(client);
 		releaseWinsockIfNecessary();
 		return INVALID_SOCKET;
 	}
 	printf("connect %s:%d success\n",ip,port);
+	log_message(INFO,"LPR_Device connect %s:%d success",ip,port);
 	return client;
 }
 void socketLoop(SOCKET client,bool *pConnetFlag)

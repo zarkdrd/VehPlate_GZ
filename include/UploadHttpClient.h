@@ -38,26 +38,32 @@ public:
 private:
     UploadHttpClient();
     ~UploadHttpClient();
+
+    bool SendBaseInfo();
+    bool SendFlowingInfo(const string &picId,const LPR_Info *pLPR_Info);
+    bool SendImgInfo(const string &picId,const LPR_Info *pLPR_Info);
+    bool SendState();
     bool PostRequest(string& bodyStr, string& resultStr,const string& filenameStr);
-    bool PostReqInit();                                                     // 设备初始化
-    bool PostReqBaseInfo();                                                 // 基础数据上传
-    int  PostReqFlowingInfo(const string &picId,const LPR_Info *pLPR_Info); // 图片流水数据上传
-    int  PostReqImgInfo(const string &picId,const LPR_Info *pLPR_Info);     // 图片上传
-    bool PostReqState();                                                    // 状态信息上传
+    bool PostReqInit();                                                    
+    bool PostReqBaseInfo();                                                
+    int  PostReqFlowingInfo(const string &picId,const LPR_Info *pLPR_Info); 
+    int  PostReqImgInfo(const string &picId,const LPR_Info *pLPR_Info);     
+    bool PostReqState();                                                   
     void EncodeReqInit(string &bodyStr,string& filenameStr);
     void EncodeReqBaseInfo(string &bodyStr,string& filenameStr);
     void EncodeReqFlowingInfo(string &bodyStr,string& filenameStr,const string &picId,const LPR_Info *pLPR_Info);
     void EncodeReqImgInfo(string &bodyStr,string& filenameStr,const string &picId,const LPR_Info *pLPR_Info);
     void EncodeReqState(string &bodyStr,string& filenameStr);
     bool DecodeResponse(const string& respStr,enum ReqType type);
-    string GetFilename(enum ReqType);               // 文件名拼接处理 
-    string GetPicBaseId();                          // 基础数据上传流水号处理
-    string GetPicId();                              // 图片上传流水编号处理
-    string GetStateId();                            // 状态信息上传流水号处理
+    string GetFilename(enum ReqType);              
+    string GetPicBaseId();                         
+    string GetPicId();                             
+    string GetStateId();                            
     string GetStringSignTemp(map<string,string> &sortMap,const string &filenameStr);
     void ToMD5Hex(const string &srcStr, string &encodedStr, string &encodedHexStr);
     
-    void ClearTimeoutData();                        // 清除超时数据
+    void ClearTimeoutData();    
+    bool waitingOneCV(void);                   
     friend void LPRDataThreadFun(UploadHttpClient* upClient);
     friend void StateThreadFun(UploadHttpClient* upClient);
     friend void DeleteThreadFun(UploadHttpClient* upClient);

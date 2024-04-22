@@ -16,16 +16,20 @@
 #include "UploadHttpClient.h"
 #include <openssl/md5.h>
 
-#include <sstream>  
-#include <iomanip>  
-string stringToHex(const string str)
-{
-	std::stringstream ss;  
-    for (char c : str) {  
-        ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(static_cast<unsigned char>(c));  
-    }  
-    return ss.str(); 
-}
+// #include <sstream>  
+// #include <iomanip>  
+// string stringToHex(const string str)
+// {
+// 	std::stringstream ss;  
+//     for (char c : str) {  
+//         ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(static_cast<unsigned char>(c));  
+//     }  
+//     return ss.str(); 
+// }
+
+void LPRDataThreadFun(UploadHttpClient* upClient);
+void StateThreadFun(UploadHttpClient* upClient);
+void DeleteThreadFun(UploadHttpClient* upClient);
 
 UploadHttpClient* UploadHttpClient::getInstance()
 {
@@ -53,7 +57,16 @@ UploadHttpClient::~UploadHttpClient()
 }
 bool UploadHttpClient::UploadStart()
 {
+	// 测试部分功能
+	PostReqInit();
+	// Test();
+
 	log_message(INFO,"UploadStart!");
+	// 循环发送设备初始化请求，等待初始化成功
+	// while(PostReqInit()==false){
+	// 	sleep(1);
+	// }
+	
 	uploadFlag = true;
 	LPRDataThread = new thread(LPRDataThreadFun,this);
 	stateThread = new thread(StateThreadFun,this);
@@ -72,6 +85,59 @@ bool UploadHttpClient::UploadStop()
 	stateThread = nullptr;
 	deleteThread = nullptr;
 	log_message(INFO,"UploadStop...");
+}
+
+// 发送基础数据
+bool UploadHttpClient::SendBaseInfo()
+{
+	for(int i=3;i>0;i--){
+		if(PostReqBaseInfo())
+			return true;
+		sleep(1);
+	}
+	return false;
+}
+// 发送流水数据
+bool UploadHttpClient::SendFlowingInfo(const string &picId,const LPR_Info *pLPR_Info)
+{
+	int ret,i;
+	// 失败则尝试重发三次
+	for(i=3;i>0;i--){
+		ret = PostReqFlowingInfo(picId,pLPR_Info);
+		// 发送成功且响应成功
+		if(ret == 0){
+			return true ;
+		}
+		sleep(1);		
+	}
+	log_message(INFO,"PostReqFlowingInfo failed three times");
+	return false;
+}
+// 发送图片数据
+bool UploadHttpClient::SendImgInfo(const string &picId,const LPR_Info *pLPR_Info)
+{
+	int ret,i;
+	// 失败则尝试重发三次
+	for(i=3;i>0;i--){
+		ret = PostReqImgInfo(picId,pLPR_Info);
+		// 发送成功且响应成功
+		if(ret == 0){
+			return true ;
+		}
+		sleep(1);		
+	}
+	log_message(INFO,"PostReqImgInfo failed three times");
+	return false;
+}
+// 发送状态信息
+bool UploadHttpClient::SendState()
+{
+	for(int i=3;i>0;i--){
+		if(PostReqState())
+			return true;
+		sleep(1);
+	}
+	return false;
 }
 
 // Post发送请求数据
@@ -134,7 +200,7 @@ bool UploadHttpClient::PostRequest(string& bodyStr, string& resultStr,const stri
 
 	return false;
 }
- // 设备初始化
+// 设备初始化Post
 bool UploadHttpClient::PostReqInit()
 {
 	string bodyStr,respStr,filenameStr;
@@ -144,7 +210,7 @@ bool UploadHttpClient::PostReqInit()
 	log_message(INFO,"PostReqInit:%s",filenameStr.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		log_message(ERROR,"body:%s",bodyStr.c_str());
+		// log_message(ERROR,"body:%s",bodyStr.c_str());
 		return false;
 	}
 	// 解析响应数据
@@ -154,7 +220,7 @@ bool UploadHttpClient::PostReqInit()
 	}
 	return true;
 }                  
-// 基础数据上传
+// 基础数据上传Post
 bool UploadHttpClient::PostReqBaseInfo()
 {
 	string bodyStr,respStr,filenameStr;
@@ -164,7 +230,7 @@ bool UploadHttpClient::PostReqBaseInfo()
 	log_message(INFO,"PostReqBaseInfo:%s",filenameStr.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		log_message(ERROR,"body:%s",bodyStr.c_str());
+		// log_message(ERROR,"body:%s",bodyStr.c_str());
 		return false;
 	}
 	// 解析响应数据
@@ -174,7 +240,7 @@ bool UploadHttpClient::PostReqBaseInfo()
 	}
 	return true;
 }     
-// 图片流水数据上传
+// 图片流水数据上传Post
 int UploadHttpClient::PostReqFlowingInfo(const string &picId,const LPR_Info *pLPR_Info)
 {
 	string bodyStr,respStr,filenameStr;
@@ -184,16 +250,17 @@ int UploadHttpClient::PostReqFlowingInfo(const string &picId,const LPR_Info *pLP
 	log_message(INFO,"PostReqFlowingInfo:%s",filenameStr.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		log_message(ERROR,"body:%s",bodyStr.c_str());
+		// log_message(ERROR,"body:%s",bodyStr.c_str());
 		return -1;
 	}
 	// 解析响应数据
 	if(DecodeResponse(respStr,ReqType::FLOWING_INFO) == false){
+		log_message(ERROR,"respStr:%s",respStr.c_str());
 		return -2;
 	}
 	return 0;
 }              
-// 图片上传
+// 图片上传Post
 int UploadHttpClient::PostReqImgInfo(const string &picId,const LPR_Info *pLPR_Info)
 {
 	string bodyStr,respStr,filenameStr;
@@ -203,16 +270,17 @@ int UploadHttpClient::PostReqImgInfo(const string &picId,const LPR_Info *pLPR_In
 	log_message(INFO,"PostReqImgInfo:%s",filenameStr.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		log_message(ERROR,"body:%s",bodyStr.c_str());
+		// log_message(ERROR,"body:%s",bodyStr.c_str());
 		return -1;
 	}
 	// 解析响应数据
 	if(DecodeResponse(respStr,ReqType::IMG_INFO) == false){
+		log_message(ERROR,"respStr:%s",respStr.c_str());
 		return -2;
 	}
 	return 0;
 }      
-// 状态信息上传 
+// 状态信息上传Post
 bool UploadHttpClient::PostReqState()
 {
 	string bodyStr,respStr,filenameStr;
@@ -222,7 +290,7 @@ bool UploadHttpClient::PostReqState()
 	log_message(INFO,"PostReqState:%s",filenameStr.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		log_message(ERROR,"body:%s",bodyStr.c_str());
+		// log_message(ERROR,"body:%s",bodyStr.c_str());
 		return false;
 	}
 	// 解析响应数据
@@ -735,10 +803,10 @@ string UploadHttpClient::GetPicBaseId()
 		// printf("timestr = %s\n",timestr);
 		baseBatchNum = 1;
 	}
-	char PicBaseIdBuf[21] = {0};
-	sprintf(PicBaseIdBuf,"%s%s%s%03d\0",m_gantryId.c_str(),\
+	char IdBuf[56] = {0};
+	snprintf(IdBuf,sizeof(IdBuf),"%s%s%s%03d\0",m_gantryId.c_str(),\
 	m_cameraNum.c_str(),timestr,baseBatchNum);
-	// printf("PicBaseIdBuf = %s\n",PicBaseIdBuf);
+	// printf("IdBuf = %s\n",IdBuf);
 
 	char wBuf[14] = {0};
 	memcpy(wBuf,timestr,10);
@@ -760,7 +828,7 @@ string UploadHttpClient::GetPicBaseId()
 		return nullptr;  
 	}
 	close(fd); 
-	return PicBaseIdBuf;
+	return IdBuf;
 } 
 // 图片上传流水编号处理   
 string UploadHttpClient::GetPicId()
@@ -808,10 +876,10 @@ string UploadHttpClient::GetPicId()
 		// printf("timestr = %s\n",timestr);
 		baseBatchNum = 1;
 	}
-	char PicBaseIdBuf[21] = {0};
-	sprintf(PicBaseIdBuf,"%s%s%s%06d\0",m_gantryId.c_str(),\
+	char IdBuf[56] = {0};
+	snprintf(IdBuf,sizeof(IdBuf),"%s%s%s%06d\0",m_gantryId.c_str(),\
 	m_cameraNum.c_str(),timestr,baseBatchNum);
-	// printf("PicBaseIdBuf = %s\n",PicBaseIdBuf);
+	// printf("IdBuf = %s\n",IdBuf);
 
 	char wBuf[17] = {0};
 	memcpy(wBuf,timestr,10);
@@ -836,9 +904,9 @@ string UploadHttpClient::GetPicId()
 		return nullptr;  
 	}
 	close(fd); 
-	return PicBaseIdBuf;
+	return IdBuf;
 }   
-// 基础数据上传流水号处理    
+// 状态信息上传流水号处理    
 string UploadHttpClient::GetStateId()
 {
 	// 批次内序号
@@ -885,8 +953,8 @@ string UploadHttpClient::GetStateId()
 		// printf("timestr = %s\n",timestr);
 		batchNum = 1;
 	}
-	char idBuf[21] = {0};
-	sprintf(idBuf,"%s%s%s%03d\0",m_gantryId.c_str(),\
+	char IdBuf[56] = {0};
+	snprintf(IdBuf,sizeof(IdBuf),"%s%s%s%03d\0",m_gantryId.c_str(),\
 	m_cameraNum.c_str(),timestr,batchNum);
 	// printf("IdBuf = %s\n",IdBuf);
 
@@ -897,6 +965,7 @@ string UploadHttpClient::GetStateId()
 	wBuf[11] = (batchNum/10)%10+'0';
 	wBuf[12] = (batchNum/1)%10+'0';
 
+	// printf("wBuf:%s\n",wBuf);
 	// 将文件写指针偏移到最开始
 	off_t offset = 0; // 文件偏移量，设置为0表示文件开始
 	if (lseek(fd, offset, SEEK_SET) == -1) {  
@@ -910,7 +979,7 @@ string UploadHttpClient::GetStateId()
 		return nullptr;  
 	}
 	close(fd); 
-	return idBuf;
+	return IdBuf;
 } 
 // 将filename中的'@_@'替换成'.'
 string ChangeFilename(const string&filenameStr)
@@ -956,7 +1025,11 @@ void UploadHttpClient::ToMD5Hex(const string &srcStr, string &encodedStr, string
 void UploadHttpClient::Test()
 {
 	string str;
+	str = GetFilename(ReqType::INIT);
+	std::cout<<str<<std::endl;
 	str = GetFilename(ReqType::BASE_INFO);
+	std::cout<<str<<std::endl;
+	str = GetFilename(ReqType::FLOWING_INFO);
 	std::cout<<str<<std::endl;
 	str = GetFilename(ReqType::IMG_INFO);
 	std::cout<<str<<std::endl;
@@ -996,12 +1069,30 @@ void UploadHttpClient::Test()
 	sortMap["asdjgkasdhgla"]="123";
 	string signTemp = GetStringSignTemp(sortMap,filenameStr);
 	std::cout<<signTemp<<std::endl;
-	string MD5SignTemp;
-	string MD5HexSignTemp;
-	ToMD5Hex(signTemp,MD5SignTemp,MD5HexSignTemp);
-	// std::cout<<MD5SignTemp<<std::endl;
-	std::cout<<MD5HexSignTemp<<std::endl;
+	// string MD5SignTemp;
+	// string MD5HexSignTemp;
+	// ToMD5Hex(signTemp,MD5SignTemp,MD5HexSignTemp);
+	// // std::cout<<MD5SignTemp<<std::endl;
+	// std::cout<<MD5HexSignTemp<<std::endl;
 
+}
+
+// 等待公共车牌结构体的条件变量通知
+bool UploadHttpClient::waitingOneCV(void)
+{
+    LPR_Mng* pLPR_Mng = LPR_Mng::getInstance();
+    mutex* pUploadMutex = pLPR_Mng->getUploadMutex();
+    condition_variable *pUploadCV = pLPR_Mng->getUploadCV();
+	printf("%s:%d\n",__FILE__,__LINE__);
+
+	std::unique_lock<mutex> lock(*pUploadMutex);
+	std::cv_status status = pUploadCV->wait_for(lock,std::chrono::milliseconds(8*1000));  // 等待8秒
+	if(status == std::cv_status::timeout){
+		// log_message(ERROR,"条件变量等待超时");
+		return false;
+    }
+	printf("%s:%d\n",__FILE__,__LINE__);
+	return true;
 }
 
 // 上传流水和图片数据线程
@@ -1018,8 +1109,9 @@ void LPRDataThreadFun(UploadHttpClient* upClient)
 			continue;
 		}
 		log_message(INFO,"waitingOneCV...");
-		// true则等到了，false则等待超时
-		ret = pLPR_Mng->waitingOneCV();
+		// // true则等到了，false则等待超时
+		ret = upClient->waitingOneCV();
+
 		if(ret){
 			// 等待到了条件变量，则发送当前车型数据
 			upClient->UploadOneLPRData();
@@ -1036,16 +1128,16 @@ void StateThreadFun(UploadHttpClient* upClient)
 {
 	log_message(INFO,"StateThreadFun start!");
 	time_t time_now,time_pre;
-	upClient->PostReqBaseInfo();
-	upClient->PostReqState();
+	upClient->SendBaseInfo();
+	upClient->SendState();
 	time_pre = time(NULL);
 	while(upClient->uploadFlag)
 	{
 		sleep(1);
 		time_now = time(NULL);
-		if(time_now-time_pre > 5*60)	// 五分钟发送一次
+		if(time_now-time_pre > 60)	// 单位秒
 		{
-			upClient->PostReqState();
+			upClient->SendState();
 			time_pre = time_now;
 		}
 	}
@@ -1061,113 +1153,59 @@ void DeleteThreadFun(UploadHttpClient* upClient)
 	while(upClient->uploadFlag)
 	{
 		usleep(1000*1000);
-		upClient->vectorMutex.lock();
 		time_now = time(NULL);
 		if(time_now-time_pre > 10)	// 单位秒
 		{
 			upClient->ClearTimeoutData();
 			time_pre = time_now;
 		}
-		upClient->vectorMutex.unlock();
 	}
 	log_message(INFO,"DeleteThreadFun stop...");
 }
 // 上传当前接收到的车牌数据给车道系统
 void UploadHttpClient::UploadOneLPRData()
 {
-	int ret;
-	int i;
+	bool ret;
 	LPR_Mng* pLPR_Mng = LPR_Mng::getInstance();
 	string picId = GetPicId();
 	mutex* pUploadMute = pLPR_Mng->getUploadMutex(); 
 	std::lock_guard<std::mutex> lock(*pUploadMute);
 	LPR_Info* pLPR_Info = pLPR_Mng->getUploadInfo();
 	
-	// 失败则尝试重发三次
-	for(i=3;i>0;i--){
-		ret = PostReqFlowingInfo(picId,pLPR_Info);
-		// 发送成功且响应成功
-		if(ret == 0){
-			break ;
-		}else{
-			sleep(1);
-			if(i==1){
-				log_message(INFO,"PostReqFlowingInfo failed three times");
-			}			
-		}
+	ret = SendFlowingInfo(picId,pLPR_Info);
+	if(ret){
+		ret = SendImgInfo(picId,pLPR_Info);
 	}
-	// 如果上传流水成功，则上传图片
-	if(i>0){
-		// 失败则尝试重发三次
-		for(i=3;i>0;i--){
-			ret = PostReqImgInfo(picId,pLPR_Info);
-			// 发送成功且响应成功
-			if(ret == 0){
-				pLPR_Mng->clearUploadInfo();
-				return ;
-			}else{
-				sleep(1);
-				if(i==1){
-					log_message(INFO,"PostReqImgInfo failed three times");
-				}			
-			}	
-		}	
-	}
-
 	// 三次发送失败，判断为网络连接失败/发送超时，然后存储
-	PushVehData(*pLPR_Info);
+	if(!ret)
+		PushVehData(*pLPR_Info);
 	pLPR_Mng->clearUploadInfo();
 	return ;
 }
 // 上传积压的车牌数据给车道系统
 void UploadHttpClient::UploadStockLPRData()
 {
-	int ret;
+	bool ret;
 	string picId = GetPicId();
-	vectorMutex.lock();
-	if(!LPR_Vector.empty())
-		log_message(INFO,"UploadStockVehData");
+	std::lock_guard<std::mutex> lock(vectorMutex);
+	if(LPR_Vector.empty())
+		return;
 
-	// 失败则尝试重发三次
-	for(int i=3;i>0;i--){
-		if(LPR_Vector.empty()){
-			break;
-		}
-		ret = PostReqFlowingInfo(picId,&(LPR_Vector.back()));
-		// 发送成功且响应成功
-		if(ret == 0){
-			break ;
-		}else{
-			sleep(1);
-			if(i==1){
-				log_message(INFO,"PostReqFlowingInfo failed three times");
-				return ;
-			}			
-		}
+	LPR_Info* pLPR_Info = &(LPR_Vector.back());
+	ret = SendFlowingInfo(picId,pLPR_Info);
+	if(ret){
+		ret = SendImgInfo(picId,pLPR_Info);
 	}
-	
-	// 失败则尝试重发三次
-	for(int i=3;i>0;i--){
-		if(LPR_Vector.empty()){
-			break;
-		}
-		ret = PostReqImgInfo(picId,&(LPR_Vector.back()));
-		// 发送成功且响应成功
-		if(ret == 0){
-			LPR_Vector.pop_back();
-			break ;
-		}else{
-			sleep(1);
-			if(i==1)	
-				log_message(INFO,"PostReqImgInfo failed three times");
-		}
-	}
-	vectorMutex.unlock();
+	// 如果发送成功则从容器中删除
+	if(ret)
+		LPR_Vector.pop_back();
+
 	return ;
 }
 // 清除超时数据
 void UploadHttpClient::ClearTimeoutData()
 {
+	std::lock_guard<std::mutex> lock(vectorMutex);
 	log_message(INFO,"ClearTimeoutData start. LPR_Vector.size：%d",LPR_Vector.size());
 	time_t curTime = time(NULL);
     for (vector<LPR_Info>::iterator iter = LPR_Vector.begin(); iter != LPR_Vector.end();) {
@@ -1183,8 +1221,7 @@ void UploadHttpClient::ClearTimeoutData()
 // 上传车型数据到容器
 bool UploadHttpClient::PushVehData(const LPR_Info& vehData)
 {
-	vectorMutex.lock();
+	std::lock_guard<std::mutex> lock(vectorMutex);
 	LPR_Vector.push_back(vehData);
-	vectorMutex.unlock();
 	return true;
 }

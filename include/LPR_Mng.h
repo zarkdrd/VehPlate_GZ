@@ -44,7 +44,7 @@ public:
     void initLPRMng();
     int  startLPRMng();
     void stopLPRMng();
-    friend void *LPRThread(void *arg);
+    friend void *LPRDeviceThread(void *arg);
 
     void clearUploadInfo(void);
     LPR_Info *getUploadInfo(void);
@@ -52,21 +52,19 @@ public:
     mutex *getUploadMutex(void);
     
     void sendTriggerLPRCmd(void);
-    void sendCaptureCmd(void);
-    void sendAdjustTimeCmd(string timeStr);
-    void sendSetOsdCmd(int lineNum, std::string &osdInfo);
-    void sendClearOsdCmd(void);
-    void sendGetRtspUrlCmd(void);
-    void sendRestartCameraCmd(void);
+    // void sendCaptureCmd(void);
+    // void sendAdjustTimeCmd(string timeStr);
+    // void sendSetOsdCmd(int lineNum, std::string &osdInfo);
+    // void sendClearOsdCmd(void);
+    // void sendGetRtspUrlCmd(void);
+    // void sendRestartCameraCmd(void);
 
-    bool waitingOneCV(void);
     void uploadLPRResult(char *jsonStr,char *bigImageData,int bigImageSize,char *smallImageData,int smallImageSize);
-    void uploadCapturePicture(char *jsonStr);
-    void uploadAdjustTimeResult(char *jsonStr);
-    void uploadSetOsdResult(char *jsonStr);
-    // void uploadClearOsdResult(char *jsonStr);
-    void uploadRtspUrl(char *jsonStr);
-    void uploadRestartCameraResult(char *jsonStr);
+    // void uploadCapturePicture(char *jsonStr);
+    // void uploadAdjustTimeResult(char *jsonStr);
+    // void uploadSetOsdResult(char *jsonStr);
+    // void uploadRtspUrl(char *jsonStr);
+    // void uploadRestartCameraResult(char *jsonStr);
 
     bool connetFlag;
 private:

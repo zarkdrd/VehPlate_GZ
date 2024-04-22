@@ -17,10 +17,10 @@ int main(void)
 	create_signal_capture();
 	log_message(INFO, "============= Soft version:%s  Compile Time: %s =============", VERSION, COMPILEDATE);
 
-	// 第一次初始化 接收车牌识别数据设备
+	// 第一次初始化即启动 接收车牌识别数据设备
 	LPR_Mng* pLPR_Mng = LPR_Mng::getInstance();
 	
-	// 第一次初始化 上传车牌识别数据设备
+	// 第一次初始化即启动 上传车牌识别数据设备
 	UploadHttpClient* pUploadClient = UploadHttpClient::getInstance();
 
 	while(1){
