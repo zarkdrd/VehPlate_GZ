@@ -1021,61 +1021,6 @@ void UploadHttpClient::ToMD5Hex(const string &srcStr, string &encodedStr, string
 	buf[32] = '\0';
 	encodedHexStr = string(buf);
 }
-   
-void UploadHttpClient::Test()
-{
-	string str;
-	str = GetFilename(ReqType::INIT);
-	std::cout<<str<<std::endl;
-	str = GetFilename(ReqType::BASE_INFO);
-	std::cout<<str<<std::endl;
-	str = GetFilename(ReqType::FLOWING_INFO);
-	std::cout<<str<<std::endl;
-	str = GetFilename(ReqType::IMG_INFO);
-	std::cout<<str<<std::endl;
-	str = GetFilename(ReqType::STATE);
-	std::cout<<str<<std::endl;
-
-	str = GetPicBaseId();
-	std::cout<<str<<std::endl;
-	// sleep(1);
-	str = GetPicBaseId();
-	std::cout<<str<<std::endl;
-	// sleep(1);
-	str = GetPicBaseId();
-	std::cout<<str<<std::endl;
-
-	str = GetPicId();
-	std::cout<<str<<std::endl;
-	str = GetPicId();
-	std::cout<<str<<std::endl;
-	str = GetPicId();
-	std::cout<<str<<std::endl;
-
-	str = GetStateId();
-	std::cout<<str<<std::endl;
-	str = GetStateId();
-	std::cout<<str<<std::endl;
-	str = GetStateId();
-	std::cout<<str<<std::endl;
-
-	map<string,string> sortMap;
-	string filenameStr = GetFilename(ReqType::BASE_INFO);
-	std::cout<<filenameStr<<std::endl;
-	sortMap["cpp"]="124";
-	sortMap["Cpp"]="122";
-	sortMap["Bannn"]="121";
-	sortMap["Ban"]="120";
-	sortMap["asdjgkasdhgla"]="123";
-	string signTemp = GetStringSignTemp(sortMap,filenameStr);
-	std::cout<<signTemp<<std::endl;
-	// string MD5SignTemp;
-	// string MD5HexSignTemp;
-	// ToMD5Hex(signTemp,MD5SignTemp,MD5HexSignTemp);
-	// // std::cout<<MD5SignTemp<<std::endl;
-	// std::cout<<MD5HexSignTemp<<std::endl;
-
-}
 
 // 等待公共车牌结构体的条件变量通知
 bool UploadHttpClient::waitingOneCV(void)
@@ -1094,7 +1039,6 @@ bool UploadHttpClient::waitingOneCV(void)
 	printf("%s:%d\n",__FILE__,__LINE__);
 	return true;
 }
-
 // 上传流水和图片数据线程
 void LPRDataThreadFun(UploadHttpClient* upClient)
 {
@@ -1135,11 +1079,16 @@ void StateThreadFun(UploadHttpClient* upClient)
 	{
 		sleep(1);
 		time_now = time(NULL);
+		// if(time_now %86400 <2)	//每天零点上传基础数据
+		// {
+		// 		upClient->SendBaseInfo();
+		// }
 		if(time_now-time_pre > 60)	// 单位秒
 		{
 			upClient->SendState();
 			time_pre = time_now;
 		}
+
 	}
 	log_message(INFO,"StateThreadFun stop...");
 }
@@ -1209,7 +1158,7 @@ void UploadHttpClient::ClearTimeoutData()
 	log_message(INFO,"ClearTimeoutData start. LPR_Vector.size：%d",LPR_Vector.size());
 	time_t curTime = time(NULL);
     for (vector<LPR_Info>::iterator iter = LPR_Vector.begin(); iter != LPR_Vector.end();) {
-        if (curTime - iter->uploadTime > 15) { // 大于60分钟的清除
+        if (curTime - iter->uploadTime > 15) { // 单位秒
 			log_message(INFO,"ClearTimeoutData:%s",iter->LicenseNoU8.c_str());
             iter = LPR_Vector.erase(iter);
         } else {
@@ -1218,10 +1167,65 @@ void UploadHttpClient::ClearTimeoutData()
     }
 	// log_message(INFO,"结束遍历清除超时数据,容器元素数量：%d",vehVector.size());
 } 
-// 上传车型数据到容器
+// 上传车牌数据到容器
 bool UploadHttpClient::PushVehData(const LPR_Info& vehData)
 {
 	std::lock_guard<std::mutex> lock(vectorMutex);
 	LPR_Vector.push_back(vehData);
 	return true;
+}
+
+void UploadHttpClient::Test()
+{
+	string str;
+	str = GetFilename(ReqType::INIT);
+	std::cout<<str<<std::endl;
+	str = GetFilename(ReqType::BASE_INFO);
+	std::cout<<str<<std::endl;
+	str = GetFilename(ReqType::FLOWING_INFO);
+	std::cout<<str<<std::endl;
+	str = GetFilename(ReqType::IMG_INFO);
+	std::cout<<str<<std::endl;
+	str = GetFilename(ReqType::STATE);
+	std::cout<<str<<std::endl;
+
+	str = GetPicBaseId();
+	std::cout<<str<<std::endl;
+	// sleep(1);
+	str = GetPicBaseId();
+	std::cout<<str<<std::endl;
+	// sleep(1);
+	str = GetPicBaseId();
+	std::cout<<str<<std::endl;
+
+	str = GetPicId();
+	std::cout<<str<<std::endl;
+	str = GetPicId();
+	std::cout<<str<<std::endl;
+	str = GetPicId();
+	std::cout<<str<<std::endl;
+
+	str = GetStateId();
+	std::cout<<str<<std::endl;
+	str = GetStateId();
+	std::cout<<str<<std::endl;
+	str = GetStateId();
+	std::cout<<str<<std::endl;
+
+	map<string,string> sortMap;
+	string filenameStr = GetFilename(ReqType::BASE_INFO);
+	std::cout<<filenameStr<<std::endl;
+	sortMap["cpp"]="124";
+	sortMap["Cpp"]="122";
+	sortMap["Bannn"]="121";
+	sortMap["Ban"]="120";
+	sortMap["asdjgkasdhgla"]="123";
+	string signTemp = GetStringSignTemp(sortMap,filenameStr);
+	std::cout<<signTemp<<std::endl;
+	// string MD5SignTemp;
+	// string MD5HexSignTemp;
+	// ToMD5Hex(signTemp,MD5SignTemp,MD5HexSignTemp);
+	// // std::cout<<MD5SignTemp<<std::endl;
+	// std::cout<<MD5HexSignTemp<<std::endl;
+
 }

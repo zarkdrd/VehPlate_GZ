@@ -38,7 +38,6 @@ public:
 private:
     UploadHttpClient();
     ~UploadHttpClient();
-
     bool SendBaseInfo();
     bool SendFlowingInfo(const string &picId,const LPR_Info *pLPR_Info);
     bool SendImgInfo(const string &picId,const LPR_Info *pLPR_Info);
@@ -92,7 +91,6 @@ private:
     mutex vectorMutex;              // 用于保护存放车牌数据容器的互斥锁
 
 };
-
 
 #ifdef __cplusplus
 extern "C" {
