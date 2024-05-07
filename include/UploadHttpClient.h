@@ -34,7 +34,6 @@ public:
     void UploadOneLPRData();
     void UploadStockLPRData();
     bool PushVehData(const LPR_Info& vehData);
-    void Test();
 private:
     UploadHttpClient();
     ~UploadHttpClient();

@@ -365,9 +365,13 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
     // 抓拍时间
     cJSON *timeString = cJSON_GetObjectItem(json_root, "timeString");
     if (cJSON_IsString(timeString, "timeString")) {
-        m_uploadInfo.LPRTime = timeString->valuestring;
+        string strtmp = timeString->valuestring;    //2016-03-25 13:03:54
+        strtmp[10] = 'T';                           //2016-03-25T13:03:54
+        m_uploadInfo.LPRTime = strtmp;
         // log_message(INFO, "m_uploadInfo.LPRTime:%s", m_uploadInfo.LPRTime.c_str());
     } else {
+        clearUploadInfo();
+        log_message(ERROR,"timeString isn't String");
         return ;
     }
 
@@ -386,6 +390,8 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
 			m_uploadInfo.LicenseNoU8 = LicenseNoU8buf;
             // log_message(INFO, "m_uploadInfo.LicenseNoU8:%s", m_uploadInfo.LicenseNoU8.c_str());
         } else {
+            clearUploadInfo();
+            log_message(ERROR,"license isn't String");
             return ;
         }
 
@@ -416,6 +422,8 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
                 break;
             }
         } else {
+            clearUploadInfo();
+            log_message(ERROR,"colorType isn't Number");
             return ;
         }
         // log_message(INFO, "m_uploadInfo.LicenseColor:%d", m_uploadInfo.LicenseColor);
@@ -424,7 +432,9 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
         cJSON *confidence = cJSON_GetObjectItem(PlateResult, "confidence");
         if (cJSON_IsNumber(confidence, "confidence")){
             m_uploadInfo.confidence = confidence->valueint;
-        }else{
+        }else {
+            clearUploadInfo();
+            log_message(ERROR,"confidence isn't Number");
             return ;
         }
         // log_message(INFO, "m_uploadInfo.confidence:%d", m_uploadInfo.confidence);

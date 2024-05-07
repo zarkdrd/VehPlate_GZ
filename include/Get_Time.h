@@ -27,7 +27,7 @@ extern "C" {
 
 /*yyyyMMddHH,2019082412*/
 void GetLocalHHTime(char *chrLTime);
-/**/
+/*yyyyMMddHHmmsszzz*/
 int Getchr_Localtime(unsigned char *chrLTime);
 /**返回ms单位**/
 double Run_Timecnt(struct timeval *t_start, struct timeval *t_end);

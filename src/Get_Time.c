@@ -129,6 +129,7 @@ int System_SetTime(const char *dt)
     // printf("_tm.tm_year:%d,tm.tm_year:%d\n", _tm.tm_year, tm.tm_year);
 
     timep = mktime(&_tm);
+    printf("timep=%ld\n",timep);
     tv.tv_sec = timep;
     tv.tv_usec = 0;
     if (settimeofday((struct my_timeval *)&tv, (struct timezone *)0) < 0) {

@@ -20,7 +20,7 @@ typedef struct VIDEO_UPLOAD_PICTURE_JSON {
     string BigLicenseImage;     // 大图图片数据	    String base64
     string SmaLicenseImage;     // 小图车牌数据	    String base64
     string SmaLicenseBinImage;  // 车牌二值化数据   String base64
-    string LPRTime;             // 识别时间%Y-%m-%d %H:%M:%S
+    string LPRTime;             // 识别时间%Y-%m-%dT%H:%M:%S
     int confidence;             // 可信度
     time_t uploadTime;          // 数据上传保存时间
 
