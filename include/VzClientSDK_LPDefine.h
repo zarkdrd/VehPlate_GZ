@@ -2,43 +2,44 @@
 #define _VZ_CLIENT_SDK_LP_DEFINE_H_
 #include <VzClientSDK_CommonDefine.h>
 
-// ³µÅÆÊ¶±ðÏà¹Ø²ÎÊý
+// ï¿½ï¿½ï¿½ï¿½Ê¶ï¿½ï¿½ï¿½ï¿½Ø²ï¿½ï¿½ï¿½
 //---------------------------------------//
-//³µÅÆÑÕÉ«
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«
 #define LC_UNKNOWN  0  //Î´Öª
-#define LC_BLUE     1  //À¶É«
-#define LC_YELLOW   2  //»ÆÉ« 
-#define LC_WHITE    3  //°×É«
-#define LC_BLACK    4  //ºÚÉ«
-#define LC_GREEN    5  //ÂÌÉ«
+#define LC_BLUE     1  //ï¿½ï¿½É«
+#define LC_YELLOW   2  //ï¿½ï¿½É« 
+#define LC_WHITE    3  //ï¿½ï¿½É«
+#define LC_BLACK    4  //ï¿½ï¿½É«
+#define LC_GREEN    5  //ï¿½ï¿½É«
+#define LC_YELLOW_GREEN 6 //é»„ç»¿è‰²ï¼ˆåŽåŠ ï¼‰
 
-//³µÅÆÀàÐÍ
-#define LT_UNKNOWN  0   //Î´Öª³µÅÆ
-#define LT_BLUE     1   //À¶ÅÆÐ¡Æû³µ
-#define LT_BLACK    2   //ºÚÅÆÐ¡Æû³µ
-#define LT_YELLOW   3   //µ¥ÅÅ»ÆÅÆ
-#define LT_YELLOW2  4   //Ë«ÅÅ»ÆÅÆ£¨´ó³µÎ²ÅÆ£¬Å©ÓÃ³µ£©
-#define LT_POLICE   5   //¾¯³µ³µÅÆ
-#define LT_ARMPOL   6   //Îä¾¯³µÅÆ
-#define LT_INDIVI   7   //¸öÐÔ»¯³µÅÆ
-#define LT_ARMY     8   //µ¥ÅÅ¾ü³µÅÆ
-#define LT_ARMY2    9   //Ë«ÅÅ¾ü³µÅÆ
-#define LT_EMBASSY  10  //Ê¹¹Ý³µÅÆ
-#define LT_HONGKONG 11  //Ïã¸Û½ø³öÖÐ¹ú´óÂ½³µÅÆ
-#define LT_TRACTOR  12  //Å©ÓÃ³µÅÆ
-#define LT_COACH	13  //½ÌÁ·³µÅÆ
-#define LT_MACAO	14  //°ÄÃÅ½ø³öÖÐ¹ú´óÂ½³µÅÆ
-#define LT_ARMPOL2   15 //Ë«²ãÎä¾¯³µÅÆ
-#define LT_ARMPOL_ZONGDUI 16  // Îä¾¯×Ü¶Ó³µÅÆ
-#define LT_ARMPOL2_ZONGDUI 17 // Ë«²ãÎä¾¯×Ü¶Ó³µÅÆ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+#define LT_UNKNOWN  0   //Î´Öªï¿½ï¿½ï¿½ï¿½
+#define LT_BLUE     1   //ï¿½ï¿½ï¿½ï¿½Ð¡ï¿½ï¿½ï¿½ï¿½
+#define LT_BLACK    2   //ï¿½ï¿½ï¿½ï¿½Ð¡ï¿½ï¿½ï¿½ï¿½
+#define LT_YELLOW   3   //ï¿½ï¿½ï¿½Å»ï¿½ï¿½ï¿½
+#define LT_YELLOW2  4   //Ë«ï¿½Å»ï¿½ï¿½Æ£ï¿½ï¿½ï¿½Î²ï¿½Æ£ï¿½Å©ï¿½Ã³ï¿½ï¿½ï¿½
+#define LT_POLICE   5   //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+#define LT_ARMPOL   6   //ï¿½ä¾¯ï¿½ï¿½ï¿½ï¿½
+#define LT_INDIVI   7   //ï¿½ï¿½ï¿½Ô»ï¿½ï¿½ï¿½ï¿½ï¿½
+#define LT_ARMY     8   //ï¿½ï¿½ï¿½Å¾ï¿½ï¿½ï¿½ï¿½ï¿½
+#define LT_ARMY2    9   //Ë«ï¿½Å¾ï¿½ï¿½ï¿½ï¿½ï¿½
+#define LT_EMBASSY  10  //Ê¹ï¿½Ý³ï¿½ï¿½ï¿½
+#define LT_HONGKONG 11  //ï¿½ï¿½Û½ï¿½ï¿½ï¿½ï¿½Ð¹ï¿½ï¿½ï¿½Â½ï¿½ï¿½ï¿½ï¿½
+#define LT_TRACTOR  12  //Å©ï¿½Ã³ï¿½ï¿½ï¿½
+#define LT_COACH	13  //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+#define LT_MACAO	14  //ï¿½ï¿½ï¿½Å½ï¿½ï¿½ï¿½ï¿½Ð¹ï¿½ï¿½ï¿½Â½ï¿½ï¿½ï¿½ï¿½
+#define LT_ARMPOL2   15 //Ë«ï¿½ï¿½ï¿½ä¾¯ï¿½ï¿½ï¿½ï¿½
+#define LT_ARMPOL_ZONGDUI 16  // ï¿½ä¾¯ï¿½Ü¶Ó³ï¿½ï¿½ï¿½
+#define LT_ARMPOL2_ZONGDUI 17 // Ë«ï¿½ï¿½ï¿½ä¾¯ï¿½Ü¶Ó³ï¿½ï¿½ï¿½
 
-//ÔË¶¯·½Ïò
-#define DIRECTION_LEFT	1  //×ó
-#define DIRECTION_RIGHT	2  //ÓÒ
-#define DIRECTION_UP	3  //ÉÏ
-#define DIRECTION_DOWN	4  //ÏÂ
+//ï¿½Ë¶ï¿½ï¿½ï¿½ï¿½ï¿½
+#define DIRECTION_LEFT	1  //ï¿½ï¿½
+#define DIRECTION_RIGHT	2  //ï¿½ï¿½
+#define DIRECTION_UP	3  //ï¿½ï¿½
+#define DIRECTION_DOWN	4  //ï¿½ï¿½
 
-//Í¼Ïñ¸ñÊ½£¨TH_SetImageFormatº¯ÊýµÄcImageFormat²ÎÊý£©
+//Í¼ï¿½ï¿½ï¿½Ê½ï¿½ï¿½TH_SetImageFormatï¿½ï¿½ï¿½ï¿½ï¿½ï¿½cImageFormatï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define ImageFormatRGB		0			//RGBRGBRGB...
 #define ImageFormatBGR		1			//BGRBGRBGR...
 #define ImageFormatYUV422	2			//YYYY...UU...VV..	(YV16)
@@ -49,52 +50,52 @@
 #define ImageFormatYV12		7			//YYYY...V...U		(YV12)
 #define ImageFormatYUYV	    8			//YUYVYUYVYUYV..	(YUYV)
 
-//³µÁ¾ÑÕÉ«
-#define LGRAY_DARK	0	//Éî
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«
+#define LGRAY_DARK	0	//ï¿½ï¿½
 #define LGRAY_LIGHT	1	//Ç³
 
-#define LCOLOUR_WHITE	0	//°×	
-#define LCOLOUR_SILVER	1	//»Ò(Òø)
-#define LCOLOUR_YELLOW	2	//»Æ
-#define LCOLOUR_PINK	3	//·Û
-#define LCOLOUR_RED		4	//ºì
-#define LCOLOUR_GREEN	5	//ÂÌ
-#define LCOLOUR_BLUE	6	//À¶
-#define LCOLOUR_BROWN	7	//×Ø 
-#define LCOLOUR_BLACK	8	//ºÚ
+#define LCOLOUR_WHITE	0	//ï¿½ï¿½	
+#define LCOLOUR_SILVER	1	//ï¿½ï¿½(ï¿½ï¿½)
+#define LCOLOUR_YELLOW	2	//ï¿½ï¿½
+#define LCOLOUR_PINK	3	//ï¿½ï¿½
+#define LCOLOUR_RED		4	//ï¿½ï¿½
+#define LCOLOUR_GREEN	5	//ï¿½ï¿½
+#define LCOLOUR_BLUE	6	//ï¿½ï¿½
+#define LCOLOUR_BROWN	7	//ï¿½ï¿½ 
+#define LCOLOUR_BLACK	8	//ï¿½ï¿½
 
-// ´¥·¢Ê¶±ðÀàÐÍ¶¨Òå
+// ï¿½ï¿½ï¿½ï¿½Ê¶ï¿½ï¿½ï¿½ï¿½ï¿½Í¶ï¿½ï¿½ï¿½
 typedef enum _TH_TRIGGER_TYPE
 {
-	TRIGGER_TYPE_AUTO		=	0,		//×Ô¶¯
-	TRIGGER_TYPE_EXTERNAL	=	1,		//Íâ²¿
-	TRIGGER_TYPE_SOFTWARE	=	2,		//Èí¼þ
-	TRIGGER_TYPE_VLOOP					//ÐéÄâµØ¸ÐÏßÈ¦
+	TRIGGER_TYPE_AUTO		=	0,		//ï¿½Ô¶ï¿½
+	TRIGGER_TYPE_EXTERNAL	=	1,		//ï¿½â²¿
+	TRIGGER_TYPE_SOFTWARE	=	2,		//ï¿½ï¿½ï¿½ï¿½
+	TRIGGER_TYPE_VLOOP					//ï¿½ï¿½ï¿½ï¿½Ø¸ï¿½ï¿½ï¿½È¦
 }TH_TRIGGER_TYPE;
 
 typedef enum
 {
-	TRIGGER_TYPE_AUTO_BIT		= 1,    //×Ô¶¯
-	TRIGGER_TYPE_EXTERNAL_BIT	= 1<<1, //Íâ²¿
-	TRIGGER_TYPE_SOFTWARE_BIT	= 1<<2, //Èí¼þ
-	TRIGGER_TYPE_VLOOP_BIT		= 1<<3  //ÐéÄâµØ¸ÐÏßÈ¦
+	TRIGGER_TYPE_AUTO_BIT		= 1,    //ï¿½Ô¶ï¿½
+	TRIGGER_TYPE_EXTERNAL_BIT	= 1<<1, //ï¿½â²¿
+	TRIGGER_TYPE_SOFTWARE_BIT	= 1<<2, //ï¿½ï¿½ï¿½ï¿½
+	TRIGGER_TYPE_VLOOP_BIT		= 1<<3  //ï¿½ï¿½ï¿½ï¿½Ø¸ï¿½ï¿½ï¿½È¦
 }
 TH_TRIGGER_TYPE_BIT;
 
-/**¾ØÐÎÇøÓòÐÅÏ¢*/
+/**ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¢*/
 typedef struct TH_RECT
 {
-	int left;	/**<×ó*/
-	int top;	/**<ÉÏ*/
-	int right;	/**<ÓÒ*/
-	int bottom;	/**<ÏÂ*/
+	int left;	/**<ï¿½ï¿½*/
+	int top;	/**<ï¿½ï¿½*/
+	int right;	/**<ï¿½ï¿½*/
+	int bottom;	/**<ï¿½ï¿½*/
 }TH_RECT;
 
 typedef struct TH_TimeVal
 {
-	long    tv_sec;         /* Ãë */
-	long    tv_usec;        /* Î¢Ãë */
-	long	tv_frameStamp;	/* Ö¡±àºÅ */
+	long    tv_sec;         /* ï¿½ï¿½ */
+	long    tv_usec;        /* Î¢ï¿½ï¿½ */
+	long	tv_frameStamp;	/* Ö¡ï¿½ï¿½ï¿½ */
 }TH_TimeVal;
 
 typedef struct
@@ -106,47 +107,47 @@ VZ_TIMEVAL;
 
 #define TH_LP_LEN	16
 
-/**³µÅÆÊ¶±ð½á¹ûÐÅÏ¢*/
+/**ï¿½ï¿½ï¿½ï¿½Ê¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¢*/
 typedef struct TH_PlateResult 
 {
-	char license[TH_LP_LEN];  	/**<³µÅÆºÅÂë*/
-	char color[8];      		/**<³µÅÆÑÕÉ«*/
-	int nColor;					/**<³µÅÆÑÕÉ«ÐòºÅ£¬Ïê¼û³µÅÆÑÕÉ«¶¨ÒåLC_X*/
-	int nType;					/**<³µÅÆÀàÐÍ£¬Ïê¼û³µÅÆÀàÐÍ¶¨ÒåLT_X*/
-	int nConfidence;			/**<³µÅÆ¿ÉÐÅ¶È*/
-	int nBright;				/**<ÁÁ¶ÈÆÀ¼Û*/
-	int nDirection;				/**<ÔË¶¯·½Ïò£¬Ïê¼ûÔË¶¯·½Ïò¶¨Òå DIRECTION_X*/
-	TH_RECT rcLocation; 		/**<³µÅÆÎ»ÖÃ*/
-	int nTime;          		/**<Ê¶±ðËùÓÃÊ±¼ä*/
-	VZ_TIMEVAL tvPTS;			/**<Ê¶±ðÊ±¼äµã*/
-	unsigned uBitsTrigType;		/**<Ç¿ÖÆ´¥·¢½á¹ûµÄÀàÐÍ,¼ûTH_TRIGGER_TYPE_BIT*/
-	unsigned char nCarBright;	/**<³µµÄÁÁ¶È*/
-	unsigned char nCarColor;	/**<³µµÄÑÕÉ«£¬Ïê¼û³µÁ¾ÑÕÉ«¶¨ÒåLCOLOUR_X*/
-	char reserved0[2];			/**<ÎªÁË¶ÔÆë*/
-	unsigned uId; 				/**<¼ÇÂ¼µÄ±àºÅ*/
-    VzBDTime    struBDTime;     /**<·Ö½âÊ±¼ä*/
-	char reserved[68];			/**<±£Áô*/
+	char license[TH_LP_LEN];  	/**<ï¿½ï¿½ï¿½Æºï¿½ï¿½ï¿½*/
+	char color[8];      		/**<ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«*/
+	int nColor;					/**<ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«ï¿½ï¿½Å£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«ï¿½ï¿½ï¿½ï¿½LC_X*/
+	int nType;					/**<ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í¶ï¿½ï¿½ï¿½LT_X*/
+	int nConfidence;			/**<ï¿½ï¿½ï¿½Æ¿ï¿½ï¿½Å¶ï¿½*/
+	int nBright;				/**<ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½*/
+	int nDirection;				/**<ï¿½Ë¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ DIRECTION_X*/
+	TH_RECT rcLocation; 		/**<ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½*/
+	int nTime;          		/**<Ê¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½*/
+	VZ_TIMEVAL tvPTS;			/**<Ê¶ï¿½ï¿½Ê±ï¿½ï¿½ï¿½*/
+	unsigned uBitsTrigType;		/**<Ç¿ï¿½Æ´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½TH_TRIGGER_TYPE_BIT*/
+	unsigned char nCarBright;	/**<ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½*/
+	unsigned char nCarColor;	/**<ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«ï¿½ï¿½ï¿½ï¿½LCOLOUR_X*/
+	char reserved0[2];			/**<Îªï¿½Ë¶ï¿½ï¿½ï¿½*/
+	unsigned uId; 				/**<ï¿½ï¿½Â¼ï¿½Ä±ï¿½ï¿½*/
+    VzBDTime    struBDTime;     /**<ï¿½Ö½ï¿½Ê±ï¿½ï¿½*/
+	char reserved[68];			/**<ï¿½ï¿½ï¿½ï¿½*/
 }TH_PlateResult;
 
 typedef struct TH_PlateResultImage
 {
-	char license[16];				// ³µÅÆºÅÂë
-	char color[8];					// ³µÅÆÑÕÉ«
-	int nColor;						// ³µÅÆÑÕÉ«ÐòºÅ
-	int nType;						// ³µÅÆÀàÐÍ
-	int nConfidence;				// ³µÅÆ¿ÉÐÅ¶È
-	int nBright;					// ÁÁ¶ÈÆÀ¼Û
-	int nDirection;					// ÔË¶¯·½Ïò£¬0 unknown, 1 left, 2 right, 3 up , 4 down	
-	int nTime;						// Ê¶±ðËùÓÃÊ±¼ä
-	unsigned char nCarBright;		// ³µµÄÁÁ¶È
-	unsigned char nCarColor;		// ³µµÄÑÕÉ«
+	char license[16];				// ï¿½ï¿½ï¿½Æºï¿½ï¿½ï¿½
+	char color[8];					// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«
+	int nColor;						// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«ï¿½ï¿½ï¿½
+	int nType;						// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	int nConfidence;				// ï¿½ï¿½ï¿½Æ¿ï¿½ï¿½Å¶ï¿½
+	int nBright;					// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	int nDirection;					// ï¿½Ë¶ï¿½ï¿½ï¿½ï¿½ï¿½0 unknown, 1 left, 2 right, 3 up , 4 down	
+	int nTime;						// Ê¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
+	unsigned char nCarBright;		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	unsigned char nCarColor;		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«
 
-	unsigned char* pImageRGB24;     // ×¥ÅÄÊ¶±ðµ½³µÅÆµÄÍ¼Ïñ,RGB24Î»¸ñÊ½
-	int nImageWidth;				// ×¥ÅÄÊ¶±ðµ½³µÅÆµÄÍ¼ÏñµÄ¿í¶È
-	int nImageHeight;				// ×¥ÅÄÊ¶±ðµ½³µÅÆµÄÍ¼ÏñµÄ¸ß¶È
+	unsigned char* pImageRGB24;     // ×¥ï¿½ï¿½Ê¶ï¿½ðµ½³ï¿½ï¿½Æµï¿½Í¼ï¿½ï¿½,RGB24Î»ï¿½ï¿½Ê½
+	int nImageWidth;				// ×¥ï¿½ï¿½Ê¶ï¿½ðµ½³ï¿½ï¿½Æµï¿½Í¼ï¿½ï¿½Ä¿ï¿½ï¿½ï¿½
+	int nImageHeight;				// ×¥ï¿½ï¿½Ê¶ï¿½ðµ½³ï¿½ï¿½Æµï¿½Í¼ï¿½ï¿½Ä¸ß¶ï¿½
 
-	TH_RECT		rcLocation;			// ×¥ÅÄ³µÅÆËùÔÚµÄÎ»ÖÃ
-	TH_TimeVal  tv_time;			// ×¥ÅÄ³µÅÆµÄÊ±¼ä
+	TH_RECT		rcLocation;			// ×¥ï¿½Ä³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½Î»ï¿½ï¿½
+	TH_TimeVal  tv_time;			// ×¥ï¿½Ä³ï¿½ï¿½Æµï¿½Ê±ï¿½ï¿½
 
 	char reserved[2];
 }TH_PlateResultImage;

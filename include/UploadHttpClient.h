@@ -57,7 +57,7 @@ private:
     string GetPicBaseId();                         
     string GetPicId();                             
     string GetStateId();                            
-    string GetStringSignTemp(map<string,string> &sortMap,const string &filenameStr);
+    string GetStringSignTemp(map<string,string> &sortMap,const string &filenameStr="");
     void ToMD5Hex(const string &srcStr, string &encodedStr, string &encodedHexStr);
     
     void ClearTimeoutData();    

@@ -1,9 +1,34 @@
 #include "Poco/JSON/Parser.h"
+#include "Poco/JSON/Stringifier.h"
 #include "Log_Message.h"
 #include "Get_Time.h"
 #include <openssl/md5.h>
+#include "auto_version.h"
+#include "convert.h"
 #include "UploadHttpClient.h"
+#include <iostream>  
+#include <iomanip>  
+#include <sstream> 
 
+  
+std::string md5_string(const std::string& s) {  
+    // 创建一个MD5_CTX上下文  
+    MD5_CTX c;  
+    // 初始化MD5上下文  
+    MD5_Init(&c);  
+    // 更新需要加密的数据  
+    MD5_Update(&c, s.c_str(), s.length());  
+    // 完成MD5计算，获取结果  
+    unsigned char md[MD5_DIGEST_LENGTH];  
+    MD5_Final(md, &c);  
+	
+    // 将结果转换为32位大写字符串  
+    std::stringstream ss;  
+    for(int i = 0; i < MD5_DIGEST_LENGTH; i++) {  
+        ss << std::hex << std::uppercase << std::setw(2) << std::setfill('0') << (int)md[i];  
+    }  
+    return ss.str();  
+}  
 // 封装设备初始化的Json数据
 void UploadHttpClient::EncodeReqInit(string &bodyStr,string& filenameStr)
 {
@@ -20,29 +45,37 @@ void UploadHttpClient::EncodeReqInit(string &bodyStr,string& filenameStr)
 	obj.set("signType","MD5");
 	obj.set("encryptType","NONE");
 	obj.set("timestamp",timestampStr);
-	obj.set("version","1.0");
+	obj.set("version",VERSION);
 	// 将键值对存进map容器进行排序
 	sortMap["signType"] = "MD5";
 	sortMap["encryptType"] = "NONE";
 	sortMap["timestamp"] = timestampStr;
-	sortMap["version"] = "1.0";
+	sortMap["version"] = VERSION;
 	// 在第二层对象插入键值对
 	item.set("gantryId",m_gantryId);
 	item.set("cameraNum",m_cameraNum);
 	item.set("ipAddress",m_ipAddress);
-	// 将键值对存进map容器进行排序
-	sortMap["gantryId"]  = m_gantryId;
-	sortMap["cameraNum"] = m_cameraNum;
-	sortMap["ipAddress"] = m_ipAddress;
+
+	// Poco::JSON::Array  array;	// 第二层对象里的数组
+	// array.add(item);
+	std::ostringstream tmpOst; 	// 创建一个 Stringifier 对象来将 JSON 对象转换成字符串  
+    item.stringify(tmpOst);		// 获取转换后的字符串 
+	string bizObjStr = tmpOst.str();
+
+	obj.set("bizContent",bizObjStr);
+	sortMap["bizContent"]=bizObjStr;
 
 	// 签名编码
 	string stringSignTemp,sign,signHex;
 	filenameStr = GetFilename(ReqType::INIT);
 	stringSignTemp = GetStringSignTemp(sortMap,filenameStr);
-	ToMD5Hex(stringSignTemp,sign,signHex);
 
+	// std::cout<<"stringSignTemp:"<<stringSignTemp<<std::endl;
+
+	signHex = md5_string(stringSignTemp);
+	// std::cout<<"signHex:"<<signHex<<std::endl;
 	obj.set("sign",signHex);
-	obj.set("bizContent",item);
+	
 	std::ostringstream bodyStream;
 	obj.stringify(bodyStream);
 	bodyStr = bodyStream.str();
@@ -68,19 +101,19 @@ void UploadHttpClient::EncodeReqBaseInfo(string &bodyStr,string& filenameStr)
 	obj.set("signType","MD5");
 	obj.set("encryptType","NONE");
 	obj.set("timestamp",timestampStr);
-	obj.set("version","1.0");
+	obj.set("version",VERSION);
 
 	sortMap["signType"] = "MD5";
 	sortMap["encryptType"] = "NONE";
 	sortMap["timestamp"] = timestampStr;
-	sortMap["version"] = "1.0";
+	sortMap["version"] = VERSION;
 
 	item2.set("picBaseId",picBaseId);		// 流水号
 	item2.set("gantryId",m_gantryId);		// 门架编号
 	item2.set("createTime",createTimeStr);	// 状态数据生成时间
 	item2.set("cameraNum",cameraNum);		// 相机编号
 	item2.set("laneNum",m_laneNum);			// 车道编号
-	item2.set("brand","信路威");			 // 厂家名称
+	item2.set("brand","埃特斯");			 // 厂家名称
 	item2.set("ipAddress",m_ipAddress);		// IP地址
 	item2.set("port",std::to_string(m_port));// 端口号
 	item2.set("pixel","500");				// 像素（万）
@@ -88,21 +121,15 @@ void UploadHttpClient::EncodeReqBaseInfo(string &bodyStr,string& filenameStr)
 	item2.set("shootPosition",m_shootPosition);	// 拍摄位置，1-车头，2-车尾
 	item2.set("status","1");				// 使用状态，0-停用，1-启用
 	
-	sortMap["picBaseId"] = picBaseId;
-	sortMap["gantryId"] = m_gantryId;
-	sortMap["createTime"] = createTimeStr;
-	sortMap["cameraNum"] = m_cameraNum;
-	sortMap["laneNum"] = m_laneNum;
-	sortMap["brand"] = "信路威";
-	sortMap["ipAddress"] = m_ipAddress;
-	sortMap["port"] = std::to_string(m_port);
-	sortMap["pixel"] = "500";
-	sortMap["resonlution"] = "1024*768";
-	sortMap["shootPosition"] = m_shootPosition;
-	sortMap["status"] = "1";
-
 	array.add(item2);
-	item.set("viuBaseInfoList",array);
+
+	std::ostringstream viuStream;
+	array.stringify(viuStream);
+	string viuStr = viuStream.str();
+	string bizStr ="{\"viuBaseInfoList\":"+viuStr+"}";
+
+	sortMap["bizContent"]=bizStr;
+	obj.set("bizContent",bizStr);
 
 	// 签名编码
 	string stringSignTemp,sign,signHex;
@@ -111,7 +138,6 @@ void UploadHttpClient::EncodeReqBaseInfo(string &bodyStr,string& filenameStr)
 	ToMD5Hex(stringSignTemp,sign,signHex);
 
 	obj.set("sign",signHex);
-	obj.set("bizContent",item);
 	std::ostringstream bodyStream;
 	obj.stringify(bodyStream);
 	bodyStr = bodyStream.str();
@@ -133,17 +159,17 @@ void UploadHttpClient::EncodeReqFlowingInfo(string &bodyStr,string& filenameStr,
 	string createTimeStr = timestampCtr;
 	int cameraNum = atoi(m_cameraNum.c_str());
 	string hourBatchNo = picId.substr(22,10);
-	std::cout<<"hourBatchNo:"<<hourBatchNo<<std::endl;
+	// std::cout<<"hourBatchNo:"<<hourBatchNo<<std::endl;
 
 	obj.set("signType","MD5");
 	obj.set("encryptType","NONE");
 	obj.set("timestamp",timestampStr);
-	obj.set("version","1.0");
+	obj.set("version",VERSION);
 
 	sortMap["signType"] = "MD5";
 	sortMap["encryptType"] = "NONE";
 	sortMap["timestamp"] = timestampStr;
-	sortMap["version"] = "1.0";
+	sortMap["version"] = VERSION;
 
 	item2.set("picId",picId);						// 流水号
 	item2.set("hourBatchNo",hourBatchNo);			// 批次号
@@ -162,27 +188,16 @@ void UploadHttpClient::EncodeReqFlowingInfo(string &bodyStr,string& filenameStr,
 	item2.set("imageSize",pLPR_Info->BigLicenseLen);// 图片大小
 	// item2.set("licenseImageSize",pLPR_Info->SmaLicenseLen);// 车牌图片大小，非必填
 	// item2.set("binImageSize",pLPR_Info->SmaLicenseLen);	// 二值化图片大小，非必填
-
-	sortMap["picId"] = picId;
-	sortMap["hourBatchNo"] = hourBatchNo;
-	sortMap["gantryId"] = m_gantryId;
-	sortMap["gantryHex"] = m_gantryHex;
-	sortMap["gantryOrderNum"] = std::to_string(m_gantryOrderNum);
-	sortMap["driveDir"] = std::to_string(m_gantryOrderNum/100);
-	sortMap["cameraNum"] = m_cameraNum;
-	sortMap["picTime"] = pLPR_Info->LPRTime;
-	sortMap["shootPosition"] = m_shootPosition;
-	sortMap["laneNum"] = m_laneNum;
-	sortMap["licenseCode"] = pLPR_Info->LicenseNoU8;
-	sortMap["licenseColor"] = std::to_string(pLPR_Info->LicenseColor);
-	sortMap["reliability"] = std::to_string(pLPR_Info->confidence);
-	sortMap["verifyCode"] = "0";
-	sortMap["imageSize"] = std::to_string(pLPR_Info->BigLicenseLen);
-	// sortMap["licenseImageSize"] = std::to_string(pLPR_Info->SmaLicenseLen);
-	// sortMap["binImageSize"] = std::to_string(pLPR_Info->SmaLicenseLen);;
-
+	
 	array.add(item2);
-	item.set("picInfoList",array);
+	std::ostringstream picStream;
+	array.stringify(picStream);
+	string picStr = picStream.str();
+	// std::cout<<"picInfoList:"<<picStr<<std::endl;
+	string bizStr = "{\"picInfoList\":" + picStr + "}";
+
+	sortMap["bizContent"] = bizStr;
+	obj.set("bizContent", bizStr);
 
 	// 签名编码
 	string stringSignTemp,sign,signHex;
@@ -191,7 +206,6 @@ void UploadHttpClient::EncodeReqFlowingInfo(string &bodyStr,string& filenameStr,
 	ToMD5Hex(stringSignTemp,sign,signHex);
 
 	obj.set("sign",signHex);
-	obj.set("bizContent",item);
 	std::ostringstream bodyStream;
 	obj.stringify(bodyStream);
 	bodyStr = bodyStream.str();
@@ -215,12 +229,12 @@ void UploadHttpClient::EncodeReqImgInfo(string &bodyStr,string& filenameStr,cons
 	obj.set("signType","MD5");
 	obj.set("encryptType","NONE");
 	obj.set("timestamp",timestampStr);
-	obj.set("version","1.0");
+	obj.set("version",VERSION);
 
 	sortMap["signType"] = "MD5";
 	sortMap["encryptType"] = "NONE";
 	sortMap["timestamp"] = timestampStr;
-	sortMap["version"] = "1.0";
+	sortMap["version"] = VERSION;
 
 	item2.set("picId",picId);							// 流水号
 	item2.set("gantryId",m_gantryId);					// 门架编号
@@ -231,17 +245,15 @@ void UploadHttpClient::EncodeReqImgInfo(string &bodyStr,string& filenameStr,cons
 	// item2.set("licenseImage",pLPR_Info->SmaLicenseImage);// 车牌图片
 	// item2.set("binImage",pLPR_Info->SmaLicenseBinImage);// 二值化图片
 	
-	sortMap["picId"] = picId;
-	sortMap["gantryId"] = m_gantryId;
-	sortMap["picTime"] = pLPR_Info->LPRTime;
-	sortMap["licenseCode"] = pLPR_Info->LicenseNoU8;
-	sortMap["licenseColor"] = std::to_string(pLPR_Info->LicenseColor);
-	sortMap["image"] = pLPR_Info->BigLicenseImage;
-	// sortMap["licenseImage"] = pLPR_Info->SmaLicenseImage;
-	// sortMap["binImage"] = pLPR_Info->SmaLicenseBinImage;
-
 	array.add(item2);
-	item.set("picInfoList",array);
+	std::ostringstream picStream;
+	array.stringify(picStream);
+	string picStr = picStream.str();
+	// std::cout<<"picInfoList:"<<picStr<<std::endl;
+	string bizStr ="{\"picInfoList\":" + picStr + "}";
+
+	sortMap["bizContent"] = bizStr;
+	obj.set("bizContent", bizStr);
 
 	string stringSignTemp,sign,signHex;
 	filenameStr = GetFilename(ReqType::IMG_INFO);
@@ -249,7 +261,6 @@ void UploadHttpClient::EncodeReqImgInfo(string &bodyStr,string& filenameStr,cons
 	ToMD5Hex(stringSignTemp,sign,signHex);
 
 	obj.set("sign",signHex);
-	obj.set("bizContent",item);
 	std::ostringstream bodyStream;
 	obj.stringify(bodyStream);
 	bodyStr = bodyStream.str();
@@ -277,12 +288,12 @@ void UploadHttpClient::EncodeReqState(string &bodyStr,string& filenameStr)
 	obj.set("signType","MD5");
 	obj.set("encryptType","NONE");
 	obj.set("timestamp",timestampStr);
-	obj.set("version","1.0");
+	obj.set("version",VERSION);
 
 	sortMap["signType"] = "MD5";
 	sortMap["encryptType"] = "NONE";
 	sortMap["timestamp"] = timestampStr;
-	sortMap["version"] = "1.0";
+	sortMap["version"] = VERSION;
 
 	item2.set("picStateId",stateId);		// 流水号
 	item2.set("gantryId",m_gantryId);		// 门架编号
@@ -297,29 +308,20 @@ void UploadHttpClient::EncodeReqState(string &bodyStr,string& filenameStr)
 	item2.set("hardwareVersion","1.0");		// 固件版本
 	item2.set("softwareVersion","1.0");		// 软件版本
 	item2.set("runningTime",runningTimeNum);// 设备开机到现在的运行时间（秒）
-	item2.set("brand","信路威");			// 厂商名称
+	item2.set("brand","埃特斯");			// 厂商名称
 	item2.set("statusCode","0");			// 状态码
 	item2.set("statusMsg","正常");			// 状态描述
-	
-	sortMap["picStateId"] = stateId;
-	sortMap["gantryId"] = m_gantryId;
-	sortMap["picStateTime"] = stateTimeStr;
-	sortMap["overstockImageJourCount"] = ImageJourCount;
-	sortMap["overstockImageCount"] = ImageJourCount;
-	sortMap["cameraNum"] = m_cameraNum;
-	sortMap["laneNum"] = m_laneNum;
-	sortMap["connectStatus"] = "1";
-	sortMap["workStatus"] = "1";
-	sortMap["lightWorkStatus"] = "1";
-	sortMap["hardwareVersion"] = "1.0";
-	sortMap["softwareVersion"] = "1.0";
-	sortMap["runningTime"] = std::to_string(runningTimeNum);
-	sortMap["brand"] = "信路威";
-	sortMap["statusCode"] = "0";
-	sortMap["statusMsg"] = "正常";
 
 	array.add(item2);
-	item.set("viustateInfoList",array);
+
+	std::ostringstream viuStream;
+	array.stringify(viuStream);
+	string viuStr = viuStream.str();
+	std::cout<<"viustateInfoList:"<<viuStr<<std::endl;
+	string bizStr ="{\"viustateInfoList\":"+viuStr+"}";
+
+	sortMap["bizContent"]=bizStr;
+	obj.set("bizContent",bizStr);
 
 	string stringSignTemp,sign,signHex;
 	filenameStr = GetFilename(ReqType::STATE);
@@ -327,17 +329,16 @@ void UploadHttpClient::EncodeReqState(string &bodyStr,string& filenameStr)
 	ToMD5Hex(stringSignTemp,sign,signHex);
 
 	obj.set("sign",signHex);
-	obj.set("bizContent",item);
 	std::ostringstream bodyStream;
 	obj.stringify(bodyStream);
 	bodyStr = bodyStream.str();
-	// std::cout<<"bodyStr:"<<bodyStr<<std::endl;
+	// std::cout<<"stateBodyStr:"<<bodyStr<<std::endl;
 }
 
 // 解析响应数据
 bool UploadHttpClient::DecodeResponse(const string& respStr,enum ReqType type)
 {
-	std::cout<<"response:"<<respStr<<std::endl;
+	// std::cout<<"response:"<<respStr<<std::endl;
 	if(respStr.empty()){
 		log_message(ERROR,"响应为空");
 		return false;
@@ -370,37 +371,29 @@ bool UploadHttpClient::DecodeResponse(const string& respStr,enum ReqType type)
 		return false;
 	}
 
-	Poco::JSON::Object::Ptr pBizObjParser;
-	if(!objParser->isObject("bizContent")){
-		log_message(ERROR,"未找到业务响应内容:bizContent is not Object");
+	if(!objParser->get("bizContent").isString()){
+		log_message(INFO,"bizContent is not String");
 		return false;
 	}
-	pBizObjParser = objParser->getObject("bizContent");
-
+	string bizStr = objParser->get("bizContent").toString();
+	
 // 验证响应签名
 #if 1
 	map<string,string> sortMap;	// 用于保存与排序键值对
 	sortMap["statusCode"] = std::to_string(statusCode);
 	sortMap["errorMsg"] = errorMsg;
-	for (const auto& pair : *pBizObjParser)  
-	{  
-		// std::cout << "Key: " << pair.first << ", Value: " << pair.second.toString() << std::endl; 
-		if(pair.second.isString()){
-			sortMap[pair.first] = pair.second.toString();
-		}
-		else if(pair.second.isNumeric()){
-			sortMap[pair.first] = pair.second.toString();
-		}
-	}
-	string stringSignTemp,encodeStr,encodeHexStr,filenameNull;
-	filenameNull.clear();
-	stringSignTemp = GetStringSignTemp(sortMap,filenameNull);
+	sortMap["bizContent"] = bizStr;
+	string stringSignTemp,encodeStr,encodeHexStr;
+	stringSignTemp = GetStringSignTemp(sortMap);
 	ToMD5Hex(stringSignTemp,encodeStr,encodeHexStr);
 	if(encodeHexStr != sign){
-		log_message(ERROR,"响应签名校验失败: sign:%s, mysign:%s",sign.c_str(),encodeHexStr.c_str());
+		log_message(ERROR,"响应签名校验失败: sign:%s, mysign:%s,myStringSign:%s",sign.c_str(),encodeHexStr.c_str(),stringSignTemp.c_str());
 		return false;
 	}
-#endif 
+#endif
+
+	Poco::JSON::Parser bizJsonParser;
+    Poco::JSON::Object::Ptr pBizObjParser = bizJsonParser.parse(respStr).extract<Poco::JSON::Object::Ptr>();
 
 	string receiveTime;
 	int subCode;
@@ -504,8 +497,10 @@ string UploadHttpClient::GetPicBaseId()
 	// 文件描述符与接收返回值
 	int fd, ret;
 
+	mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH; // 0666  
+  
 	// 打开文件，没有则创建
-	fd = open("PicBaseId.txt",O_RDWR|O_CREAT);
+	fd = open("PicBaseId.txt",O_RDWR|O_CREAT|O_TRUNC, mode);
 	if(fd < 0){
 		log_message(ERROR,"open error");
 		return nullptr;
@@ -578,8 +573,10 @@ string UploadHttpClient::GetPicId()
 	// 文件描述符与接收返回值
 	int fd, ret;
 
+	mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH; // 0666  
+  
 	// 打开文件，没有则创建
-	fd = open("PicId.txt",O_RDWR|O_CREAT);
+	fd = open("PicId.txt",O_RDWR|O_CREAT|O_TRUNC, mode);
 	if(fd < 0){
 		log_message(ERROR,"open error");
 		return nullptr;
@@ -654,8 +651,10 @@ string UploadHttpClient::GetStateId()
 	// 文件描述符与接收返回值
 	int fd, ret;
 
+	mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH; // 0666  
+  
 	// 打开文件，没有则创建
-	fd = open("StateId.txt",O_RDWR|O_CREAT);
+	fd = open("StateId.txt",O_RDWR|O_CREAT|O_TRUNC, mode);
 	if(fd < 0){
 		log_message(ERROR,"open error");
 		return nullptr;
@@ -743,10 +742,10 @@ string UploadHttpClient::GetStringSignTemp(map<string,string> &sortMap,const str
         stringSignTemp.resize(stringSignTemp.length()-1);
     }else{
         string new_filename = ChangeFilename(filenameStr);
-	    stringSignTemp += "filname="+new_filename;
+	    stringSignTemp += "filename="+new_filename;
     }
 
-	// std::cout<<stringSignTemp<<std::endl;
+	// std::cout<<"stringSignTemp:"<<stringSignTemp<<std::endl;
 	return stringSignTemp;
 }
 /*MD5计算并转二进制大写*/
@@ -764,4 +763,3 @@ void UploadHttpClient::ToMD5Hex(const string &srcStr, string &encodedStr, string
 	buf[32] = '\0';
 	encodedHexStr = string(buf);
 }
-

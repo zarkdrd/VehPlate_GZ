@@ -128,13 +128,21 @@ int System_SetTime(const char *dt)
     // printf("_tm.tm_mon:%d,tm.tm_mon:%d\n", _tm.tm_mon, tm.tm_mon);
     // printf("_tm.tm_year:%d,tm.tm_year:%d\n", _tm.tm_year, tm.tm_year);
 
+    time_t nowtimep = time(NULL);
     timep = mktime(&_tm);
+    printf("nowtimep=%ld\n",nowtimep);
     printf("timep=%ld\n",timep);
-    tv.tv_sec = timep;
-    tv.tv_usec = 0;
-    if (settimeofday((struct my_timeval *)&tv, (struct timezone *)0) < 0) {
-        printf("Set system datetime error!\n");
-        return -1;
+    // 时间差多少才同步
+    long dif = timep - nowtimep;
+    if(dif>10 || dif<-10){
+        tv.tv_sec = timep;
+        tv.tv_usec = 0;
+
+        system("hwclock -w");
+        if (settimeofday((struct my_timeval *)&tv, (struct timezone *)0) < 0) {
+            printf("Set system datetime error!\n");
+            return -1;
+        }
     }
     return 0;
 }

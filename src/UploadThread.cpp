@@ -29,7 +29,7 @@ void LPRDataThreadFun(UploadHttpClient* upClient)
 	LPR_Info* pLPR_Info = pLPR_Mng->getUploadInfo();
 	while(upClient->uploadFlag)
 	{
-		if(pLPR_Info->LicenseNoU8.empty() == false){
+		if(pLPR_Info->LPRResult == true){
 			upClient->UploadOneLPRData();
 			continue;
 		}
@@ -53,8 +53,13 @@ void StateThreadFun(UploadHttpClient* upClient)
 {
 	log_message(INFO,"StateThreadFun start!");
 	time_t time_now,time_pre;
-	upClient->SendBaseInfo();
-	upClient->SendState();
+	if(upClient->SendBaseInfo()==false){
+		log_message(ERROR,"基础数据上传失败");
+	}
+	if(upClient->SendState()==false)
+	{
+		log_message(ERROR,"状态上传失败");
+	}
 	time_pre = time(NULL);
 	while(upClient->uploadFlag)
 	{
@@ -109,6 +114,7 @@ void UploadHttpClient::UploadOneLPRData()
 	// 三次发送失败，判断为网络连接失败/发送超时，然后存储
 	if(!ret)
 		PushVehData(*pLPR_Info);
+	// printf("%s:%d\n",__FILE__,__LINE__);
 	pLPR_Mng->clearUploadInfo();
 	return ;
 }
@@ -153,5 +159,6 @@ bool UploadHttpClient::PushVehData(const LPR_Info& vehData)
 {
 	std::lock_guard<std::mutex> lock(vectorMutex);
 	LPR_Vector.push_back(vehData);
+	// printf("%s:%d\n",__FILE__,__LINE__);
 	return true;
 }

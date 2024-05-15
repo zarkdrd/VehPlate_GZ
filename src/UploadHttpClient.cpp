@@ -35,7 +35,7 @@ UploadHttpClient::UploadHttpClient()
 	m_port 		= GetPort();
 	m_laneNum   = GetLaneNum();
 	m_shootPosition  = GetShootPosition();
-	m_gantryOrderNum = 100;		
+	m_gantryOrderNum = GetGantryOrderNum();		
 
 	m_startTime = time(NULL);
 	UploadStart();
@@ -48,8 +48,8 @@ bool UploadHttpClient::UploadStart()
 {
 	log_message(INFO,"UploadStart!");
 	// 循环发送设备初始化请求，等待初始化成功
-	while(PostReqInit()==false){
-		sleep(1);
+	if(PostReqInit()==false){
+		log_message(ERROR,"初始化失败");
 	}
 	
 	uploadFlag = true;
@@ -70,7 +70,7 @@ bool UploadHttpClient::UploadStop()
 	LPRDataThread = nullptr;
 	stateThread = nullptr;
 	deleteThread = nullptr;
-	log_message(INFO,"UploadStop...");
+	// log_message(INFO,"UploadStop...");
 	return true;
 }
 
@@ -132,14 +132,14 @@ bool UploadHttpClient::PostRequest(string& bodyStr, string& resultStr,const stri
 {
 	try{
 		//指定服务器地址和访问路径
-		std::string path = "/";
+		std::string path = "/etcdfs/api/"+m_gantryId+"/json/";
+		path.append(filenameStr);
+		printf("path:%s\n",path.c_str());
 		Poco::URI uri;
 		uri.setScheme("http");
 		uri.setHost(m_RemoteHost);
 		uri.setPort(m_RemotePort);
 		uri.setPath(path);
-		//添加请求参数
-        uri.addQueryParameter("filename", filenameStr);
 
 		//定义客户端
 		Poco::Net::HTTPClientSession* http_session = new Poco::Net::HTTPClientSession();
@@ -197,13 +197,13 @@ bool UploadHttpClient::PostReqInit()
 	log_message(INFO,"PostReqInit:%s",filenameStr.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		// log_message(ERROR,"body:%s",bodyStr.c_str());
+		log_message(ERROR,"body:%s",bodyStr.c_str());
 		return false;
 	}
 	// 解析响应数据
 	if(DecodeResponse(respStr,ReqType::INIT) == false){
-		// log_message(ERROR,"reqbody:%s",bodyStr.c_str());
-		// log_message(ERROR,"respStr:%s",respStr.c_str());
+		log_message(ERROR,"reqbody:%s",bodyStr.c_str());
+		log_message(ERROR,"respStr:%s",respStr.c_str());
 		return false;
 	}
 	return true;

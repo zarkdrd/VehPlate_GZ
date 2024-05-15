@@ -13,6 +13,41 @@
 
 LPR_Mng LPR_Mng::instance;
 
+/*设置套接字为非阻塞*/
+int setNonBlocking(int sockfd) 
+{
+    int flags = fcntl(sockfd, F_GETFL, 0);
+    if (flags == -1) {
+        perror("fcntl F_GETFL error");
+        return -1;
+    }
+
+    if (fcntl(sockfd, F_SETFL, flags | O_NONBLOCK) == -1) {
+        perror("fcntl F_SETFL O_NONBLOCK error");
+        return -1;
+    }
+
+    return 0;
+}
+/*设置套接字为阻塞*/
+int setBlocking(int sockfd) 
+{
+    int flags = fcntl(sockfd, F_GETFL, 0);
+    if (flags == -1) {
+        perror("fcntl F_GETFL error");
+        return -1;
+    }
+
+    flags &= ~O_NONBLOCK; // 移除非阻塞标志
+
+    if (fcntl(sockfd, F_SETFL, flags) == -1) {
+        perror("fcntl F_SETFL ~O_NONBLOCK error");
+        return -1;
+    }
+
+	return 0;
+}
+
 /*车牌识别设备运行线程*/
 void *LPRDeviceThread(void *arg)
 {
@@ -29,6 +64,8 @@ void *LPRDeviceThread(void *arg)
             continue;
         }
         pLPRMng->m_clientSocket = client;
+
+        setBlocking(client);
 
         char buff[256] = {0};
         strcpy(buff, getsn);
@@ -49,7 +86,9 @@ void *LPRDeviceThread(void *arg)
         // IMAGE_TYPE_BIG为传输大图片，IMAGE_TYPE_SMALL为要传输小图片，IMAGE_TYPE_BOTH为大小图片都传，IMAGE_TYPE_DISABLE不带图片
         if (cfgTransferFmt(client, ENABLE_PUSH, FORMAT_JSON, IMAGE_TYPE_BOTH) < 0)
         {
-            printf("cfg error!\n");
+            perror("cfg error!");
+            sleep(2);
+            continue;
         }
         
         printf("ready to recv image!\n");
@@ -59,11 +98,11 @@ void *LPRDeviceThread(void *arg)
         // 套接字循环接收数据
         socketLoop(client,&pLPRMng->connetFlag);
 
-        printf("recv error code :%d\n", getLastError());
+        // printf("recv error code :%d\n", getLastError());
         closeSocket(client);
         pLPRMng->m_clientSocket = -1;
         releaseWinsockIfNecessary();
-        // getchar();
+        getchar();
     }
 
     log_message(INFO,"LPRDeviceThread stop...");
@@ -122,20 +161,21 @@ condition_variable *LPR_Mng::getUploadCV(void)
 /*清空上传牌识结果结构体*/
 void LPR_Mng::clearUploadInfo(void)
 {   
-	m_uploadInfo.LicenseNoU8.clear();      
-	m_uploadInfo.LicenseColor = 9;        
-	m_uploadInfo.BigLicenseLen = 0;       
-	m_uploadInfo.SmaLicenseLen = 0;       
+	m_uploadInfo.LicenseNoU8.clear();     
+	m_uploadInfo.LicenseColor = 9;       
+	m_uploadInfo.BigLicenseLen = 0;     
+	m_uploadInfo.SmaLicenseLen = 0;      
 	m_uploadInfo.BigLicenseImage.clear();   
-	m_uploadInfo.SmaLicenseImage.clear();   
-	m_uploadInfo.LPRTime.clear();          
-    
+	m_uploadInfo.SmaLicenseImage.clear();    
+	m_uploadInfo.LPRTime.clear();  
+    m_uploadInfo.uploadTime = 0;
+            
 	m_uploadInfo.LPRResult = false;           
-	m_uploadInfo.CapturePictureData.clear();
-	m_uploadInfo.AdjustTimeResult = false;   
-	m_uploadInfo.SetOsdResult = false;       
+	m_uploadInfo.CapturePictureData.clear(); 
+	m_uploadInfo.AdjustTimeResult = false;      
+	m_uploadInfo.SetOsdResult = false;      
 	m_uploadInfo.ClearOsdResult = false;     
-	m_uploadInfo.RtspUrl.clear();          
+	m_uploadInfo.RtspUrl.clear();  
 	m_uploadInfo.RestartCameraResult = false;
 }
 
@@ -179,180 +219,14 @@ void LPR_Mng::sendTriggerLPRCmd(void)
 //     sendCmd(m_clientSocket, set_time);
 
 // }
-// /*发送设置相机字符叠加内容指令*/
-// void LPR_Mng::sendSetOsdCmd(int lineNum, std::string &osdInfo)
-// {
-//     if(m_clientSocket == -1)
-//         printf("sendCmd error:TCP client disconnect...\n");
-//     if(osdInfo.length()>256){
-//         printf("osdInfo too loog: osdInfo.length()=%d\n",osdInfo.length());
-//         return ;
-//     }
-//     static string osdBsae64_1,osdBsae64_2,osdBsae64_3,osdBsae64_4/*,osdBsae64_5,osdBsae64_6*/;
-//     char set_osd_para[2048] = {0};
-//     char osdInfoBsae64[512] = {0};
-//     base64_encode((char *)osdInfo.c_str(),osdInfoBsae64,osdInfo.length());
-
-//     switch (lineNum)
-//     {
-//     case 1:
-//         osdBsae64_1 = osdInfoBsae64;    break;
-//     case 2:
-//         osdBsae64_2 = osdInfoBsae64;    break;
-//     case 3:
-//         osdBsae64_3 = osdInfoBsae64;    break;
-//     case 4:
-//         osdBsae64_4 = osdInfoBsae64;    break;
-//     // case 5:
-//     //     osdBsae64_5 = osdInfoBsae64;    break;
-//     // case 6:
-//     //     osdBsae64_6 = osdInfoBsae64;    break;
-//     default:
-//         break;
-//     }
-
-//     snprintf(set_osd_para,sizeof(set_osd_para),"{"
-//                         "\"cmd\": \"set_osd_para\","
-//                         "\"body\": {"
-//                             "\"osd_type\": 1,"
-//                             "\"user_osd\": {"
-//                             "\"user_osd_param\": ["
-//                                 "{"
-//                                 "\"id\": 1,"
-//                                 "\"display\": 1,"
-//                                 "\"color\": 0,"
-//                                 "\"front_size\": 3,"
-//                                 "\"text\": \"%s\""
-//                                 "},"
-//                                 "{"
-//                                 "\"id\": 2,"
-//                                 "\"display\": 1,"
-//                                 "\"color\": 0,"
-//                                 "\"front_size\": 3,"
-//                                 "\"text\": \"%s\""
-//                                 "},"
-//                                 "{"
-//                                 "\"id\": 3,"
-//                                 "\"display\": 1,"
-//                                 "\"color\": 0,"
-//                                 "\"front_size\": 3,"
-//                                 "\"text\": \"%s\""
-//                                 "},"
-//                                 "{"
-//                                 "\"id\": 4,"
-//                                 "\"display\": 1,"
-//                                 "\"color\": 0,"
-//                                 "\"front_size\": 3,"
-//                                 "\"text\": \"%s\""
-//                                 "}"
-//                                 // "{"
-//                                 // "\"id\": 4,"
-//                                 // "\"display\": 1,"
-//                                 // "\"color\": 0,"
-//                                 // "\"front_size\": 3,"
-//                                 // "\"text\": \"%s\""
-//                                 // "},"
-//                                 // "{"
-//                                 // "\"id\": 5,"
-//                                 // "\"display\": 1,"
-//                                 // "\"color\": 0,"
-//                                 // "\"front_size\": 3,"
-//                                 // "\"text\": \"%s\""
-//                                 // "}"
-//                             "],"
-//                             "\"x_pos\": 20,"
-//                             "\"y_pos\": 50"
-//                             "}"
-//                         "}"
-//                     "}",osdBsae64_1.c_str(),osdBsae64_2.c_str(),osdBsae64_3.c_str(),\
-//                     osdBsae64_4.c_str());
-
-//     // printf("%s\n",set_osd_para);
-//     sendCmd(m_clientSocket, set_osd_para);
-// }
-// /*发送清除相机字符叠加内容指令*/
-// void LPR_Mng::sendClearOsdCmd(void)
-// {
-//     if(m_clientSocket == -1)
-//         printf("sendCmd error:TCP client disconnect...\n");
-//     char set_osd_para[512] = {0};
-//     snprintf(set_osd_para,sizeof(set_osd_para),"{"
-//                         "\"cmd\": \"set_osd_para\","
-//                         "\"body\": {"
-//                             "\"osd_type\": 1,"
-//                             "\"user_osd\": {"
-//                             "\"user_osd_param\": ["
-//                               "{"
-//                                 "\"id\": 0,"
-//                                 "\"display\": 0,"
-//                                 "\"color\": 0,"
-//                                 "\"front_size\": 3,"
-//                                 "\"text\": \"\""
-//                               "},"
-//                               "{"
-//                                 "\"id\": 1,"
-//                                 "\"display\": 0,"
-//                                 "\"color\": 0,"
-//                                 "\"front_size\": 3,"
-//                                 "\"text\": \"\""
-//                               "},"
-//                               "{"
-//                                 "\"id\": 2,"
-//                                 "\"display\": 0,"
-//                                 "\"color\": 0,"
-//                                 "\"front_size\": 3,"
-//                                 "\"text\": \"\""
-//                               "},"
-//                               "{"
-//                                 "\"id\": 3,"
-//                                 "\"display\": 0,"
-//                                 "\"color\": 0,"
-//                                 "\"front_size\": 3,"
-//                                 "\"text\": \"\""
-//                               "}"
-//                             //   "{"
-//                             //     "\"id\": 4,"
-//                             //     "\"display\": 0,"
-//                             //     "\"color\": 0,"
-//                             //     "\"front_size\": 3,"
-//                             //     "\"text\": \"\""
-//                             //   "}"
-//                             "],"
-//                             "\"x_pos\": 10,"
-//                             "\"y_pos\": 10"
-//                             "}"
-//                         "}"
-//                     "}");
-//     sendCmd(m_clientSocket, set_osd_para);
-// }
-// /*发送获取rtsp视频流URL地址指令*/
-// void LPR_Mng::sendGetRtspUrlCmd(void)
-// {
-//     if(m_clientSocket == -1)
-//         printf("sendCmd error:TCP client disconnect...\n");
-//     static const char get_rtsp_uri[] = "{\n"
-// 						"\"cmd\":\"get_rtsp_uri\",\n"
-//                         "\"id\":\"132156\"\n"						
-// 						"}";
-//     sendCmd(m_clientSocket, get_rtsp_uri);
-// }
-// /*发送重新启动相机指令*/
-// void LPR_Mng::sendRestartCameraCmd(void)
-// {
-//     if(m_clientSocket == -1)
-//         printf("sendCmd error:TCP client disconnect...\n");
-//     static const char reboot_dev[] = "{\n"
-// 						"\"cmd\":\"reboot_dev\",\n"		
-//                         "\"id\":\"132156\"\n"				
-// 						"}";
-//     sendCmd(m_clientSocket, reboot_dev);
-// }
 
 /*上传车牌识别结果*/
 void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char *smallImage,int smallImageSize)
 {
 	// 自动管理锁，出作用域解锁
     std::unique_lock<mutex> lck(m_uploadMutex);
+
+    printf("%s\n",jsonStr);
 	
 	// 判断JSON数据有无解析成功
     cJSON *json_root = cJSON_Parse(jsonStr);
@@ -368,6 +242,7 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
         string strtmp = timeString->valuestring;    //2016-03-25 13:03:54
         strtmp[10] = 'T';                           //2016-03-25T13:03:54
         m_uploadInfo.LPRTime = strtmp;
+        m_uploadInfo.uploadTime = time(NULL);
         // log_message(INFO, "m_uploadInfo.LPRTime:%s", m_uploadInfo.LPRTime.c_str());
     } else {
         clearUploadInfo();
@@ -377,7 +252,7 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
 
     cJSON *PlateResult = cJSON_GetObjectItem(json_root, "PlateResult");
     if (cJSON_IsObject(PlateResult)) {
-        // 车牌号码(2312要转UTF-8发websocket)
+        // 车牌号码(2312要转UTF-8)
         cJSON *license = cJSON_GetObjectItem(PlateResult, "license");
         if (cJSON_IsString(license, "license")) {
 			char LicenseNoU8buf[16] = {0};
@@ -414,7 +289,8 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
             case LC_GREEN:
                 m_uploadInfo.LicenseColor = 4; // 绿色
                 break;
-            // case LC_YELLOW_GREEN:
+            case LC_YELLOW_GREEN:
+                log_message(INFO,"车牌颜色：黄绿色（未处理）");
             //     m_uploadInfo.LicenseColor = 5; // 黄绿色
             //     break;
             default:
@@ -554,126 +430,6 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
 //             return ;
 //         }else{
 //             m_uploadInfo.AdjustTimeResult = true;
-//         }      
-//     }else{
-//         return ;
-//     }
-
-// 	//通知条件变量等待所有线程
-// 	m_uploadCV.notify_all();
-// }
-// /*上传设置相机字符叠加内容结果*/
-// void LPR_Mng::uploadSetOsdResult(char *jsonStr)
-// {
-//     // 自动管理锁，出作用域解锁
-//     std::unique_lock<mutex> lck(m_uploadMutex);
-
-//     // 判断JSON数据有无解析成功
-//     cJSON *json_root = cJSON_Parse(jsonStr);
-//     if (json_root == NULL) {
-//         // 解析失败
-//         log_message(ERROR, "JSON parsing failed!");
-//         return ;
-//     }
-
-//     cJSON *state_code = cJSON_GetObjectItem(json_root,"state_code");
-//     if(cJSON_IsNumber(state_code,"state_code")){
-//         if(state_code->valueint != 200){
-//             log_message(ERROR, "设置相机字符叠加内容指令响应结果--失败!");
-//             return ;
-//         }else{
-//             m_uploadInfo.SetOsdResult = true;
-//             m_uploadInfo.ClearOsdResult = true;
-//         }      
-//     }else{
-//         return ;
-//     }
-
-// 	//通知条件变量等待所有线程
-// 	m_uploadCV.notify_all();
-// }
-// // /*上传清除相机字符叠加内容结果*/
-// // void LPR_Mng::uploadClearOsdResult(char *jsonStr)
-// // {
-// //     // 自动管理锁，出作用域解锁
-// //     std::unique_lock<mutex> lck(m_uploadMutex);
-// //     // 判断JSON数据有无解析成功
-// //     cJSON *json_root = cJSON_Parse(jsonStr);
-// //     if (json_root == NULL) {
-// //         // 解析失败
-// //         log_message(ERROR, "JSON parsing failed!");
-// //         return ;
-// //     }
-// // 
-// //     cJSON *state_code = cJSON_GetObjectItem(json_root,"state_code");
-// //     if(cJSON_IsNumber(state_code,"state_code")){
-// //         if(state_code->valueint != 200){
-// //             log_message(ERROR, "清除相机字符叠加内容指令响应结果--失败!");
-// //             return ;
-// //         }else{
-// //             m_uploadInfo.ClearOsdResult = true;
-// //         }      
-// //     }else{
-// //         return ;
-// //     }
-// // 	//通知条件变量等待所有线程
-// // 	m_uploadCV.notify_all();
-// // }
-// /*上传RTSP视频流地址*/
-// void LPR_Mng::uploadRtspUrl(char *jsonStr)
-// {
-//     // 自动管理锁，出作用域解锁
-//     std::unique_lock<mutex> lck(m_uploadMutex);
-//     // 判断JSON数据有无解析成功
-//     cJSON *json_root = cJSON_Parse(jsonStr);
-//     if (json_root == NULL) {
-//         // 解析失败
-//         log_message(ERROR, "JSON parsing failed!");
-//         return ;
-//     }
-
-//     cJSON *state_code = cJSON_GetObjectItem(json_root,"state_code");
-//     if(cJSON_IsNumber(state_code,"state_code")){
-//         if(state_code->valueint != 200){
-//             log_message(ERROR, "获取RTSP视频流地址指令响应结果--失败!");
-//             return ;
-//         }      
-//     }else{
-//         return ;
-//     }
-
-//     cJSON *uri = cJSON_GetObjectItem(json_root,"uri");
-//     if(cJSON_IsString(uri,"uri")){
-//         m_uploadInfo.RtspUrl = uri->valuestring;
-//         // log_message(INFO,"m_uploadInfo.RtspUrl:%s",m_uploadInfo.RtspUrl.c_str());
-//     }else{
-//         return ;
-//     }
-
-// 	//通知条件变量等待所有线程
-// 	m_uploadCV.notify_all();
-// }
-// /*上传重启相机指令结果*/
-// void LPR_Mng::uploadRestartCameraResult(char *jsonStr)
-// {
-//     // 自动管理锁，出作用域解锁
-//     std::unique_lock<mutex> lck(m_uploadMutex);
-
-//     // 判断JSON数据有无解析成功
-//     cJSON *json_root = cJSON_Parse(jsonStr);
-//     if (json_root == NULL) {
-//         // 解析失败
-//         log_message(ERROR, "JSON parsing failed!");
-//         return ;
-//     }
-
-//     cJSON *state_code = cJSON_GetObjectItem(json_root,"state_code");
-//     if(cJSON_IsNumber(state_code,"state_code")){
-//         if(state_code->valueint != 200){
-//             log_message(ERROR, "重启相机指令响应结果--失败!");
-//             return ;
-//         }else{
-//             m_uploadInfo.RestartCameraResult = true;
 //         }      
 //     }else{
 //         return ;
