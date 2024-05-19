@@ -182,11 +182,10 @@ int recvPacketSize(SOCKET s)
 	{
 		return -1;
 	}
-	if(len == 0){
-		return 0;
-	}
+
 	if ('V' == header[0] && 'Z' == header[1])
 	{
+		// printf("接收数据头部正确\n");
 		int toRecvLen = 0;
 		memcpy(&toRecvLen, &header[4], 4);
 		return header[2]==1? 0: htonl(toRecvLen);
@@ -436,7 +435,7 @@ int doAsyncRecvPacket(SOCKET client,int packetSize,char fileName[])
 			{
 				//其它json格式数据，建议使用JSON库进行解析
 				char *jsonstr = (char *)(&recvBuffer[0]);
-				// printf("recv ivs result:\n%s",jsonstr);
+				printf("recv ivs result:\n%s",jsonstr);
 				if (strstr(jsonstr, "\"cmd\":\"offline\"") != NULL)
 				{
                     //注册脱机后，服务端的返回
@@ -487,12 +486,12 @@ int doAsyncRecvPacket(SOCKET client,int packetSize,char fileName[])
                     if ((pImageSize =strstr(jsonstr, bigImageTag)) != NULL)
                     {
                         bigImageSize = atoi(&pImageSize[strlen(bigImageTag)]);
-						// printf("bigImageSize = %d\n",bigImageSize);
+						printf("bigImageSize = %d\n",bigImageSize);
                     }
                     if ((pImageSize =strstr(jsonstr, smallImageTag)) != NULL)
                     {
                         smallImageSize = atoi(&pImageSize[strlen(smallImageTag)]);
-						// printf("smallImageSize = %d\n",smallImageSize);
+						printf("smallImageSize = %d\n",smallImageSize);
                     }
 
                     char *bigImageData = (char *)malloc(bigImageSize);
@@ -512,9 +511,8 @@ int doAsyncRecvPacket(SOCKET client,int packetSize,char fileName[])
 					}
 
                     pLPRMng->uploadLPRResult(jsonstr,bigImageData,bigImageSize,smallImageData,smallImageSize);
-                    free(bigImageData);
+					free(bigImageData);
                     free(smallImageData);
-
 				}
 				// else if(strstr(jsonstr, "\"cmd\":\"get_snapshot\"") != NULL)
 				// {
@@ -678,11 +676,12 @@ void socketLoop(SOCKET client,bool *pConnetFlag)
 	time_t time_now = 0;
 	//发送心跳，保持连接
 	sendKeepAlive(client);
-	printf("开始循环接收数据\n");
+	printf("socketLoop start\n");
+	log_message(INFO,"socketLoop start");
 	while(*pConnetFlag)
 	{
 		//wait for image upload
-		tv.tv_sec = 15;
+		tv.tv_sec = 3;
 		FD_ZERO(&readSet);
 		FD_SET(client, &readSet);
 
@@ -694,7 +693,7 @@ void socketLoop(SOCKET client,bool *pConnetFlag)
 			if (FD_ISSET(client, &readSet))
 			{
 				int packetSize = recvPacketSize(client);
-				// printf("recvPacketSize:%d\n",packetSize);
+				// printf("packetSize:%d\n",packetSize);
 				if (packetSize>0)
 				{
 					//接收数据处理，目前主要是识别结果的推送
@@ -711,7 +710,7 @@ void socketLoop(SOCKET client,bool *pConnetFlag)
 				else
 				{
 					// recv函数返回SOCKET_ERROR ，网络错误
-					// printf("recv error code :%d\n", getLastError());
+					printf("recv error code :%d\n", getLastError());
 					log_message(ERROR,"recv error code:%d",getLastError());
 					break;
 				}
@@ -727,6 +726,7 @@ void socketLoop(SOCKET client,bool *pConnetFlag)
 		else if (ret == SOCKET_ERROR)
 		{
 			printf("select error code :%d\n",getLastError());
+			log_message(ERROR,"select error code :%d\n",getLastError());
 			break;
 		}
 		//需要定时发送心跳包
@@ -744,11 +744,13 @@ void socketLoop(SOCKET client,bool *pConnetFlag)
 			}
 			else
 			{
-				// error 
+				log_message(ERROR,"sendKeepAlive error, error code:%d",getLastError());
+				perror("sendKeepAlive error");
 				break;
 			}			
 		}
 	}
 
-	printf("循环接收数据结束\n");
+	printf("socketLoop over\n");
+	log_message(WARN,"socketLoop over!");
 }

@@ -39,6 +39,7 @@ class LPR_Mng{
 public:
     static LPR_Mng* getInstance(void)
     {
+        static LPR_Mng instance;        // 车牌识别设备管理类单例
         return &instance;
     }
     void initLPRMng();
@@ -70,7 +71,7 @@ public:
 private:
     LPR_Mng();                      // 私有化构造函数，禁止外部构造
     ~LPR_Mng();
-    static LPR_Mng instance;        // 车牌识别设备管理类单例
+    
     string m_connetServerIP;        // 连接车牌识别设备的服务器IP
     int m_connetServerPort;         // 连接车牌识别设备的服务器端口号
 

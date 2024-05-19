@@ -48,10 +48,22 @@ bool UploadHttpClient::UploadStart()
 {
 	log_message(INFO,"UploadStart!");
 	// 循环发送设备初始化请求，等待初始化成功
-	if(PostReqInit()==false){
-		log_message(ERROR,"初始化失败");
+	int count = 16;
+	while(count >0){
+		if(PostReqInit()==false){
+			count --;
+			if(count%3 == 0)
+				log_message(ERROR,"PostReqInit failed!");
+			else if(count < 0){
+				log_message(ERROR,"ReqInit failed too much! Program exit!");
+				sleep(2);
+				exit(0);
+			}	
+		}else{
+			break;
+		}
 	}
-	
+
 	uploadFlag = true;
 	LPRDataThread = new thread(LPRDataThreadFun,this);
 	stateThread = new thread(StateThreadFun,this);
@@ -77,17 +89,20 @@ bool UploadHttpClient::UploadStop()
 // 发送基础数据
 bool UploadHttpClient::SendBaseInfo()
 {
+	log_message(INFO,"SendBaseInfo");
 	for(int i=3;i>0;i--){
 		if(PostReqBaseInfo())
 			return true;
 		sleep(1);
 	}
+	log_message(WARN,"SendBaseInfo failed!");
 	return false;
 }
 // 发送流水数据
 bool UploadHttpClient::SendFlowingInfo(const string &picId,const LPR_Info *pLPR_Info)
 {
 	int ret,i;
+	log_message(INFO,"SendFlowingInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// 失败则尝试重发三次
 	for(i=3;i>0;i--){
 		ret = PostReqFlowingInfo(picId,pLPR_Info);
@@ -97,13 +112,14 @@ bool UploadHttpClient::SendFlowingInfo(const string &picId,const LPR_Info *pLPR_
 		}
 		sleep(1);		
 	}
-	log_message(INFO,"PostReqFlowingInfo failed three times");
+	log_message(WARN,"SendFlowingInfo %s failed!",pLPR_Info->LicenseNoU8.c_str());
 	return false;
 }
 // 发送图片数据
 bool UploadHttpClient::SendImgInfo(const string &picId,const LPR_Info *pLPR_Info)
 {
 	int ret,i;
+	log_message(INFO,"SendImgInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// 失败则尝试重发三次
 	for(i=3;i>0;i--){
 		ret = PostReqImgInfo(picId,pLPR_Info);
@@ -113,17 +129,19 @@ bool UploadHttpClient::SendImgInfo(const string &picId,const LPR_Info *pLPR_Info
 		}
 		sleep(1);		
 	}
-	log_message(INFO,"PostReqImgInfo failed three times");
+	log_message(WARN,"SendFlowingInfo %s failed!",pLPR_Info->LicenseNoU8.c_str());
 	return false;
 }
 // 发送状态信息
 bool UploadHttpClient::SendState()
 {
+	log_message(INFO,"SendState");
 	for(int i=3;i>0;i--){
 		if(PostReqState())
 			return true;
 		sleep(1);
 	}
+	log_message(WARN,"SendState failed!");
 	return false;
 }
 
@@ -134,7 +152,7 @@ bool UploadHttpClient::PostRequest(string& bodyStr, string& resultStr,const stri
 		//指定服务器地址和访问路径
 		std::string path = "/etcdfs/api/"+m_gantryId+"/json/";
 		path.append(filenameStr);
-		printf("path:%s\n",path.c_str());
+		// printf("path:%s\n",path.c_str());
 		Poco::URI uri;
 		uri.setScheme("http");
 		uri.setHost(m_RemoteHost);
@@ -194,15 +212,17 @@ bool UploadHttpClient::PostReqInit()
 	// 封装JSON数据
 	EncodeReqInit(bodyStr,filenameStr);
 
-	log_message(INFO,"PostReqInit:%s",filenameStr.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		log_message(ERROR,"body:%s",bodyStr.c_str());
+		// printf("body:%s",bodyStr.c_str());
 		return false;
 	}
 	// 解析响应数据
 	if(DecodeResponse(respStr,ReqType::INIT) == false){
-		log_message(ERROR,"reqbody:%s",bodyStr.c_str());
+		// printf("reqbody:%s",bodyStr.c_str());
+		std::string path = "/etcdfs/api/"+m_gantryId+"/json/";
+		path.append(filenameStr);
+		log_message(INFO,"myPath:%s",path.c_str());
 		log_message(ERROR,"respStr:%s",respStr.c_str());
 		return false;
 	}
@@ -215,15 +235,17 @@ bool UploadHttpClient::PostReqBaseInfo()
 	// 封装JSON数据
 	EncodeReqBaseInfo(bodyStr,filenameStr);
 
-	log_message(INFO,"PostReqBaseInfo:%s",filenameStr.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		// log_message(ERROR,"body:%s",bodyStr.c_str());
+		// printf("body:%s",bodyStr.c_str());
 		return false;
 	}
 	// 解析响应数据
 	if(DecodeResponse(respStr,ReqType::BASE_INFO) == false){
-		log_message(ERROR,"reqbody:%s",bodyStr.c_str());
+		// printf("reqbody:%s",bodyStr.c_str());
+		std::string path = "/etcdfs/api/"+m_gantryId+"/json/";
+		path.append(filenameStr);
+		log_message(INFO,"myPath:%s",path.c_str());
 		log_message(ERROR,"respStr:%s",respStr.c_str());
 		return false;
 	}
@@ -236,15 +258,18 @@ int UploadHttpClient::PostReqFlowingInfo(const string &picId,const LPR_Info *pLP
 	// 封装JSON数据
 	EncodeReqFlowingInfo(bodyStr,filenameStr,picId,pLPR_Info);
 
-	log_message(INFO,"PostReqFlowingInfo:%s",filenameStr.c_str());
+	// log_message(INFO,"PostReqFlowingInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		// log_message(ERROR,"body:%s",bodyStr.c_str());
+		// printf("body:%s",bodyStr.c_str());
 		return -1;
 	}
 	// 解析响应数据
 	if(DecodeResponse(respStr,ReqType::FLOWING_INFO) == false){
-		log_message(ERROR,"reqbody:%s",bodyStr.c_str());
+		// printf("reqbody:%s",bodyStr.c_str());
+		std::string path = "/etcdfs/api/"+m_gantryId+"/json/";
+		path.append(filenameStr);
+		log_message(INFO,"myPath:%s",path.c_str());
 		log_message(ERROR,"respStr:%s",respStr.c_str());
 		return -2;
 	}
@@ -257,15 +282,18 @@ int UploadHttpClient::PostReqImgInfo(const string &picId,const LPR_Info *pLPR_In
 	// 封装JSON数据
 	EncodeReqImgInfo(bodyStr,filenameStr,picId,pLPR_Info);
 
-	log_message(INFO,"PostReqImgInfo:%s",filenameStr.c_str());
+	// log_message(INFO,"PostReqImgInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		// log_message(ERROR,"body:%s",bodyStr.c_str());
+		// printf("body:%s",bodyStr.c_str());
 		return -1;
 	}
 	// 解析响应数据
 	if(DecodeResponse(respStr,ReqType::IMG_INFO) == false){
-		log_message(ERROR,"reqbody:%s",bodyStr.c_str());
+		// printf("reqbody:%s",bodyStr.c_str());
+		std::string path = "/etcdfs/api/"+m_gantryId+"/json/";
+		path.append(filenameStr);
+		log_message(INFO,"myPath:%s",path.c_str());
 		log_message(ERROR,"respStr:%s",respStr.c_str());
 		return -2;
 	}
@@ -278,18 +306,20 @@ bool UploadHttpClient::PostReqState()
 	// 封装JSON数据
 	EncodeReqState(bodyStr,filenameStr);
 
-	log_message(INFO,"PostReqState:%s",filenameStr.c_str());
+	// log_message(INFO,"PostReqState:%s",filenameStr.c_str());
 	// post发送数据
 	if(PostRequest(bodyStr,respStr,filenameStr)==false){
-		// log_message(ERROR,"body:%s",bodyStr.c_str());
+		// printf("body:%s",bodyStr.c_str());
 		return false;
 	}
 	// 解析响应数据
 	if(DecodeResponse(respStr,ReqType::STATE) == false){
-		log_message(ERROR,"reqbody:%s",bodyStr.c_str());
+		// printf("reqbody:%s",bodyStr.c_str());
+		std::string path = "/etcdfs/api/"+m_gantryId+"/json/";
+		path.append(filenameStr);
+		log_message(INFO,"myPath:%s",path.c_str());
 		log_message(ERROR,"respStr:%s",respStr.c_str());
 		return false;
 	}
 	return true;
 }
-

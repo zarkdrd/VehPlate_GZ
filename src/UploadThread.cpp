@@ -54,11 +54,11 @@ void StateThreadFun(UploadHttpClient* upClient)
 	log_message(INFO,"StateThreadFun start!");
 	time_t time_now,time_pre;
 	if(upClient->SendBaseInfo()==false){
-		log_message(ERROR,"基础数据上传失败");
+		log_message(ERROR,"First SendBaseInfo failed!");
 	}
 	if(upClient->SendState()==false)
 	{
-		log_message(ERROR,"状态上传失败");
+		log_message(ERROR,"First SendState failed!");
 	}
 	time_pre = time(NULL);
 	while(upClient->uploadFlag)
@@ -67,7 +67,7 @@ void StateThreadFun(UploadHttpClient* upClient)
 		time_now = time(NULL);
 		if(time_now %86400 <2)	//每天零点上传基础数据
 		{
-				upClient->SendBaseInfo();
+			upClient->SendBaseInfo();
 		}
 		if(time_now-time_pre > STATE_TI)	// 单位秒
 		{
@@ -100,6 +100,7 @@ void DeleteThreadFun(UploadHttpClient* upClient)
 // 上传当前接收到的车牌数据给车道系统
 void UploadHttpClient::UploadOneLPRData()
 {
+	printf("UploadOneLPRData\n");
 	bool ret;
 	LPR_Mng* pLPR_Mng = LPR_Mng::getInstance();
 	string picId = GetPicId();
@@ -127,6 +128,7 @@ void UploadHttpClient::UploadStockLPRData()
 	if(LPR_Vector.empty())
 		return;
 
+	log_message(INFO,"UploadStockLPRData");
 	LPR_Info* pLPR_Info = &(LPR_Vector.back());
 	ret = SendFlowingInfo(picId,pLPR_Info);
 	if(ret){

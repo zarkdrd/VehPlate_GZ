@@ -2,7 +2,7 @@ THERE_DATA := $(shell date "+%Y-%m-%d")
 TARGETNAME := VEHPLATE_GZ_BHH
 TARGETTYPE := APP
 
-VERSION_STRING = "V1.00"
+VERSION_STRING = "V1.01"
 DATE_STRING := `date "+20%y-%m-%d %k:%M"`
 $(shell echo "#define VER_AUTO 1" > include/auto_version.h)
 $(shell echo "#define VERSION \"$(VERSION_STRING)\"" >> include/auto_version.h)

@@ -11,8 +11,6 @@
 #include "PhotoHander.h"
 #include "GetConfigParam.h"
 
-LPR_Mng LPR_Mng::instance;
-
 /*设置套接字为非阻塞*/
 int setNonBlocking(int sockfd) 
 {
@@ -102,7 +100,7 @@ void *LPRDeviceThread(void *arg)
         closeSocket(client);
         pLPRMng->m_clientSocket = -1;
         releaseWinsockIfNecessary();
-        getchar();
+        // getchar();
     }
 
     log_message(INFO,"LPRDeviceThread stop...");
@@ -226,7 +224,7 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
 	// 自动管理锁，出作用域解锁
     std::unique_lock<mutex> lck(m_uploadMutex);
 
-    printf("%s\n",jsonStr);
+    // printf("%s\n",jsonStr);
 	
 	// 判断JSON数据有无解析成功
     cJSON *json_root = cJSON_Parse(jsonStr);
@@ -263,6 +261,9 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
                 return ;
             }
 			m_uploadInfo.LicenseNoU8 = LicenseNoU8buf;
+            if(m_uploadInfo.LicenseNoU8 == "_无_"){
+                m_uploadInfo.LicenseNoU8 = "A00000";
+            }
             // log_message(INFO, "m_uploadInfo.LicenseNoU8:%s", m_uploadInfo.LicenseNoU8.c_str());
         } else {
             clearUploadInfo();
@@ -316,51 +317,58 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
         // log_message(INFO, "m_uploadInfo.confidence:%d", m_uploadInfo.confidence);
     }
 
-    char *bigBase64Image = new char[1000*1024];
-    char *smallBase64Image = new char[500*1024];
-    printf("bigImageSize = %d,smallImageSize = %d\n",bigImageSize,smallImageSize);
+    char *bigBase64Image = new char[bigImageSize*2];
+    char *smallBase64Image = new char[smallImageSize*2];
+    memset(bigBase64Image,0,bigImageSize*2);
+    memset(smallBase64Image,0,smallImageSize*2);
+    // printf("bigImageSize = %d,smallImageSize = %d\n",bigImageSize,smallImageSize);
     base64_encode(bigImage,bigBase64Image,bigImageSize);
     base64_encode(smallImage,smallBase64Image,smallImageSize);
-
+    
     m_uploadInfo.BigLicenseImage = bigBase64Image;
     m_uploadInfo.SmaLicenseImage = smallBase64Image;
     m_uploadInfo.BigLicenseLen = strlen(bigBase64Image);
     m_uploadInfo.SmaLicenseLen = strlen(smallBase64Image);
 
-    // log_message(INFO, "m_uploadInfo.BigLicenseLen:%d", m_uploadInfo.BigLicenseLen);
-    // log_message(INFO, "m_uploadInfo.SmaLicenseLen:%d", m_uploadInfo.SmaLicenseLen);
-
     delete[] bigBase64Image;
     delete[] smallBase64Image;
+
+    // log_message(INFO, "m_uploadInfo.BigLicenseLen:%d", m_uploadInfo.BigLicenseLen);
+    // log_message(INFO, "m_uploadInfo.SmaLicenseLen:%d", m_uploadInfo.SmaLicenseLen);
     
-    if(smallImageSize != 0){
-        unsigned long binImageSize = 500*1024;
-        char *binImage = new char[500*1024];
-        char *binImageBase64 = new char[500*1024*2];
+    // if(smallImageSize != 0){
+    //     unsigned long binImageSize = 500*1024;
+    //     char *binImage = new char[500*1024];
+    //     char *binImageBase64 = new char[500*1024*2];
 
-        // 转二值化图片
-        genBinaryImg(smallImage,smallImageSize,binImage,&binImageSize);
-        // printf("binImageSize = %ld\n",binImageSize);
-        base64_encode(binImage,binImageBase64,binImageSize);
+    //     // 转二值化图片
+    //     printf("%d\n",__LINE__);
+    //     // genBinaryImg(smallImage,smallImageSize,binImage,&binImageSize);
+    //     printf("binImageSize = %ld\n",binImageSize);
+    //     // base64_encode(binImage,binImageBase64,binImageSize);
+    //     printf("%d\n",__LINE__);
+    //     // saveImage(binImage,binImageSize,"binImage");
+    //     m_uploadInfo.SmaLicenseBinImage = binImageBase64;
+    //     // log_message(INFO, "m_uploadInfo.SmaLicenseBinImageLen:%d", m_uploadInfo.SmaLicenseBinImage.length());
 
-        // saveImage(binImage,binImageSize,"binImage");
-        m_uploadInfo.SmaLicenseBinImage = binImageBase64;
-        // log_message(INFO, "m_uploadInfo.SmaLicenseBinImageLen:%d", m_uploadInfo.SmaLicenseBinImage.length());
-
-        delete[] binImage;
-        delete[] binImageBase64;
-    }
+    //     delete[] binImage;
+    //     delete[] binImageBase64;
+    // }
 
     // 尝试保存图片
-    if(m_uploadInfo.BigLicenseImage.length() != 0){
-        Encoded_WritePhotoFile("BigImge.jpg",m_uploadInfo.BigLicenseImage);
-    }
-    if(m_uploadInfo.SmaLicenseImage.length() != 0){
-        Encoded_WritePhotoFile("SmaImge.jpg",m_uploadInfo.SmaLicenseImage);
-    }
-    if(m_uploadInfo.SmaLicenseBinImage.length() != 0){
-        Encoded_WritePhotoFile("BinImge.jpg",m_uploadInfo.SmaLicenseBinImage);
-    }
+    // if(m_uploadInfo.BigLicenseImage.length() != 0){
+    //     Encoded_WritePhotoFile("BigImge.jpg",m_uploadInfo.BigLicenseImage);
+    // }
+    // if(m_uploadInfo.SmaLicenseImage.length() != 0){
+    //     Encoded_WritePhotoFile("SmaImge.jpg",m_uploadInfo.SmaLicenseImage);
+    // }
+    // if(m_uploadInfo.SmaLicenseBinImage.length() != 0){
+    //     Encoded_WritePhotoFile("BinImge.jpg",m_uploadInfo.SmaLicenseBinImage);
+    // }
+
+    log_message(INFO,"recv vehPlateData: LicenseNoU8=%s, LicenseColor=%d, confidence=%d,LPRTime=%s, BigLicenseLen=%d, SmaLicenseLen=%d",
+    m_uploadInfo.LicenseNoU8.c_str(), m_uploadInfo.LicenseColor, m_uploadInfo.confidence, m_uploadInfo.LPRTime.c_str(), m_uploadInfo.BigLicenseLen, m_uploadInfo.SmaLicenseLen);
+    
     // 设置车牌识别结果为成功
     m_uploadInfo.LPRResult = true;
 

@@ -317,7 +317,7 @@ void UploadHttpClient::EncodeReqState(string &bodyStr,string& filenameStr)
 	std::ostringstream viuStream;
 	array.stringify(viuStream);
 	string viuStr = viuStream.str();
-	std::cout<<"viustateInfoList:"<<viuStr<<std::endl;
+	// std::cout<<"viustateInfoList:"<<viuStr<<std::endl;
 	string bizStr ="{\"viustateInfoList\":"+viuStr+"}";
 
 	sortMap["bizContent"]=bizStr;
@@ -393,7 +393,7 @@ bool UploadHttpClient::DecodeResponse(const string& respStr,enum ReqType type)
 #endif
 
 	Poco::JSON::Parser bizJsonParser;
-    Poco::JSON::Object::Ptr pBizObjParser = bizJsonParser.parse(respStr).extract<Poco::JSON::Object::Ptr>();
+    Poco::JSON::Object::Ptr pBizObjParser = bizJsonParser.parse(bizStr).extract<Poco::JSON::Object::Ptr>();
 
 	string receiveTime;
 	int subCode;
