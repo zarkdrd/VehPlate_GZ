@@ -48,13 +48,19 @@ bool UploadHttpClient::UploadStart()
 {
 	log_message(INFO,"UploadStart!");
 	// 循环发送设备初始化请求，等待初始化成功
-	int count = 16;
+#if 1
+	while(PostReqInit()==false){
+		sleep(1);
+	}
+#else if	
+	// 测试用
+	int count = 4;
 	while(count >0){
 		if(PostReqInit()==false){
 			count --;
 			if(count%3 == 0)
 				log_message(ERROR,"PostReqInit failed!");
-			else if(count < 0){
+			else if(count < 1){
 				log_message(ERROR,"ReqInit failed too much! Program exit!");
 				sleep(2);
 				exit(0);
@@ -62,7 +68,9 @@ bool UploadHttpClient::UploadStart()
 		}else{
 			break;
 		}
+		sleep(1);
 	}
+#endif
 
 	uploadFlag = true;
 	LPRDataThread = new thread(LPRDataThreadFun,this);

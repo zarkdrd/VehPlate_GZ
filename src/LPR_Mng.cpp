@@ -262,7 +262,7 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
             }
 			m_uploadInfo.LicenseNoU8 = LicenseNoU8buf;
             if(m_uploadInfo.LicenseNoU8 == "_无_"){
-                m_uploadInfo.LicenseNoU8 = "A00000";
+                m_uploadInfo.LicenseNoU8 = "默A00000";
             }
             // log_message(INFO, "m_uploadInfo.LicenseNoU8:%s", m_uploadInfo.LicenseNoU8.c_str());
         } else {
@@ -321,7 +321,7 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
     char *smallBase64Image = new char[smallImageSize*2];
     memset(bigBase64Image,0,bigImageSize*2);
     memset(smallBase64Image,0,smallImageSize*2);
-    // printf("bigImageSize = %d,smallImageSize = %d\n",bigImageSize,smallImageSize);
+    printf("bigImageSize = %d,smallImageSize = %d\n",bigImageSize,smallImageSize);
     base64_encode(bigImage,bigBase64Image,bigImageSize);
     base64_encode(smallImage,smallBase64Image,smallImageSize);
     
@@ -366,7 +366,7 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
     //     Encoded_WritePhotoFile("BinImge.jpg",m_uploadInfo.SmaLicenseBinImage);
     // }
 
-    log_message(INFO,"recv vehPlateData: LicenseNoU8=%s, LicenseColor=%d, confidence=%d,LPRTime=%s, BigLicenseLen=%d, SmaLicenseLen=%d",
+    log_message(INFO,"recv vehPlateData: LicenseNoU8=%s, LicenseColor=%d, confidence=%lf,LPRTime=%s, BigLicenseLen=%d, SmaLicenseLen=%d",
     m_uploadInfo.LicenseNoU8.c_str(), m_uploadInfo.LicenseColor, m_uploadInfo.confidence, m_uploadInfo.LPRTime.c_str(), m_uploadInfo.BigLicenseLen, m_uploadInfo.SmaLicenseLen);
     
     // 设置车牌识别结果为成功

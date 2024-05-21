@@ -10,7 +10,12 @@
 #include <iomanip>  
 #include <sstream> 
 
-  
+std::string doubleToString(double value, int precision) {  
+    std::ostringstream out;  
+    out << std::fixed << std::setprecision(precision) << value;  
+    return out.str();  
+} 
+
 std::string md5_string(const std::string& s) {  
     // 创建一个MD5_CTX上下文  
     MD5_CTX c;  
@@ -159,6 +164,7 @@ void UploadHttpClient::EncodeReqFlowingInfo(string &bodyStr,string& filenameStr,
 	string createTimeStr = timestampCtr;
 	int cameraNum = atoi(m_cameraNum.c_str());
 	string hourBatchNo = picId.substr(22,10);
+	string confidenceStr = doubleToString(pLPR_Info->confidence,2); //保留两位小数转字符串
 	// std::cout<<"hourBatchNo:"<<hourBatchNo<<std::endl;
 
 	obj.set("signType","MD5");
@@ -183,7 +189,7 @@ void UploadHttpClient::EncodeReqFlowingInfo(string &bodyStr,string& filenameStr,
 	item2.set("laneNum",m_laneNum);					// 车道编号
 	item2.set("licenseCode",pLPR_Info->LicenseNoU8);// 车牌号码
 	item2.set("licenseColor",pLPR_Info->LicenseColor);// 车牌颜色
-	item2.set("reliability",pLPR_Info->confidence);	// 车牌可信度
+	item2.set("reliability",confidenceStr);	// 车牌可信度
 	item2.set("verifyCode","0");					// 校验码，不存在时填0
 	item2.set("imageSize",pLPR_Info->BigLicenseLen);// 图片大小
 	// item2.set("licenseImageSize",pLPR_Info->SmaLicenseLen);// 车牌图片大小，非必填

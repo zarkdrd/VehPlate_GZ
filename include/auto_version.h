@@ -1,3 +1,3 @@
 #define VER_AUTO 1
-#define VERSION "V1.00"
-#define COMPILEDATE "2024-05-19 11:46"
+#define VERSION "V1.01"
+#define COMPILEDATE "2024-05-21  9:41"
