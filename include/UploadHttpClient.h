@@ -37,6 +37,7 @@ public:
 private:
     UploadHttpClient();
     ~UploadHttpClient();
+    void SendReqInit();
     bool SendBaseInfo();
     bool SendFlowingInfo(const string &picId,const LPR_Info *pLPR_Info);
     bool SendImgInfo(const string &picId,const LPR_Info *pLPR_Info);

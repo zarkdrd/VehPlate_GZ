@@ -16,6 +16,8 @@
 #include "Log_Message.h"
 #include "UploadHttpClient.h"
 
+#define TEST 0
+
 void LPRDataThreadFun(UploadHttpClient* upClient);
 void StateThreadFun(UploadHttpClient* upClient);
 void DeleteThreadFun(UploadHttpClient* upClient);
@@ -46,32 +48,8 @@ UploadHttpClient::~UploadHttpClient()
 }
 bool UploadHttpClient::UploadStart()
 {
-	log_message(INFO,"UploadStart!");
-	// 循环发送设备初始化请求，等待初始化成功
-#if 1
-	while(PostReqInit()==false){
-		sleep(1);
-	}
-#else if	
-	// 测试用
-	int count = 4;
-	while(count >0){
-		if(PostReqInit()==false){
-			count --;
-			if(count%3 == 0)
-				log_message(ERROR,"PostReqInit failed!");
-			else if(count < 1){
-				log_message(ERROR,"ReqInit failed too much! Program exit!");
-				sleep(2);
-				exit(0);
-			}	
-		}else{
-			break;
-		}
-		sleep(1);
-	}
-#endif
-
+	// log_message(INFO,"UploadStart!");
+	SendReqInit();		// 循环发送初始化
 	uploadFlag = true;
 	LPRDataThread = new thread(LPRDataThreadFun,this);
 	stateThread = new thread(StateThreadFun,this);
@@ -93,14 +71,42 @@ bool UploadHttpClient::UploadStop()
 	// log_message(INFO,"UploadStop...");
 	return true;
 }
-
+// 发送初始化数据
+void UploadHttpClient::SendReqInit()
+{
+	// 循环发送设备初始化请求，等待初始化成功
+#if TEST
+	// 测试用
+	int count = 3;
+	while(count --){
+		if(PostReqInit()==false){
+			if(count == 0)
+				log_message(ERROR,"PostReqInit failed!");
+		}
+	}
+	log_message(INFO,"PostReqInit success");
+#else if	
+	int count = 0;
+	while(PostReqInit()==false){
+		if(count < 1){
+			log_message(WARN,"SendReqInit failed");
+			count = 1;
+		}
+		sleep(1);
+	}
+	log_message(INFO,"SendReqInit success");
+	count = 0;
+#endif
+}
 // 发送基础数据
 bool UploadHttpClient::SendBaseInfo()
 {
-	log_message(INFO,"SendBaseInfo");
+	// log_message(INFO,"SendBaseInfo");
 	for(int i=3;i>0;i--){
-		if(PostReqBaseInfo())
+		if(PostReqBaseInfo()){
+			log_message(INFO,"SendBaseInfo success");
 			return true;
+		}
 		sleep(1);
 	}
 	log_message(WARN,"SendBaseInfo failed!");
@@ -110,12 +116,13 @@ bool UploadHttpClient::SendBaseInfo()
 bool UploadHttpClient::SendFlowingInfo(const string &picId,const LPR_Info *pLPR_Info)
 {
 	int ret,i;
-	log_message(INFO,"SendFlowingInfo:%s",pLPR_Info->LicenseNoU8.c_str());
+	// log_message(INFO,"SendFlowingInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// 失败则尝试重发三次
 	for(i=3;i>0;i--){
 		ret = PostReqFlowingInfo(picId,pLPR_Info);
 		// 发送成功且响应成功
 		if(ret == 0){
+			log_message(INFO,"SendFlowingInfo:%s success",pLPR_Info->LicenseNoU8.c_str());
 			return true ;
 		}
 		sleep(1);		
@@ -127,12 +134,13 @@ bool UploadHttpClient::SendFlowingInfo(const string &picId,const LPR_Info *pLPR_
 bool UploadHttpClient::SendImgInfo(const string &picId,const LPR_Info *pLPR_Info)
 {
 	int ret,i;
-	log_message(INFO,"SendImgInfo:%s",pLPR_Info->LicenseNoU8.c_str());
+	// log_message(INFO,"SendImgInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// 失败则尝试重发三次
 	for(i=3;i>0;i--){
 		ret = PostReqImgInfo(picId,pLPR_Info);
 		// 发送成功且响应成功
 		if(ret == 0){
+			log_message(INFO,"SendImgInfo:%s success",pLPR_Info->LicenseNoU8.c_str());
 			return true ;
 		}
 		sleep(1);		
@@ -143,13 +151,21 @@ bool UploadHttpClient::SendImgInfo(const string &picId,const LPR_Info *pLPR_Info
 // 发送状态信息
 bool UploadHttpClient::SendState()
 {
-	log_message(INFO,"SendState");
+	// log_message(INFO,"SendState");
+	static int count = 0;
 	for(int i=3;i>0;i--){
-		if(PostReqState())
+		if(PostReqState()){
+			log_message(INFO,"SendState success");
+			count = 0;
 			return true;
+		}
 		sleep(1);
 	}
-	log_message(WARN,"SendState failed!");
+	if(count < 1){
+		log_message(WARN,"SendState failed!");
+		count = 1;
+	}
+	
 	return false;
 }
 
@@ -204,7 +220,10 @@ bool UploadHttpClient::PostRequest(string& bodyStr, string& resultStr,const stri
 		http_session = nullptr;
 		return true;
 	}catch (Poco::Exception& exc){
-		log_message(ERROR, "Http Post出错: code = %d, %s", exc.code(), exc.displayText().c_str());
+		if(filenameStr.find("INIT_VIUINIT_REQ") == std::string::npos && filenameStr.find("MON_BVIUSTATE_REQ") == std::string::npos){
+			log_message(ERROR, "Http Post出错: code = %d, %s", exc.code(), exc.displayText().c_str());
+		}
+			
 	}catch (std::exception& exc){
 		log_message(ERROR, "Http Post出错: %s", exc.what());
 	}catch (...){

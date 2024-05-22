@@ -21,7 +21,7 @@ typedef struct VIDEO_UPLOAD_PICTURE_JSON {
     string SmaLicenseImage;     // 小图车牌数据	    String base64
     string SmaLicenseBinImage;  // 车牌二值化数据   String base64
     string LPRTime;             // 识别时间%Y-%m-%dT%H:%M:%S
-    double confidence;             // 可信度
+    double confidence;          // 可信度
     time_t uploadTime;          // 数据上传保存时间
 
     bool LPRResult;             // 车牌识别结果
