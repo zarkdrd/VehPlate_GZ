@@ -10,6 +10,7 @@
 #include "Log_Message.h"
 #include "PhotoHander.h"
 #include "GetConfigParam.h"
+#include "UploadHttpClient.h"
 
 /*设置套接字为非阻塞*/
 int setNonBlocking(int sockfd) 
@@ -191,41 +192,12 @@ void LPR_Mng::sendTriggerLPRCmd(void)
     sendCmd(m_clientSocket, trigger);
 
 }
-// /*发送触发图片抓拍指令*/
-// void LPR_Mng::sendCaptureCmd(void)
-// {
-//     if(m_clientSocket == -1)
-//         printf("sendCmd error:TCP client disconnect...\n");
-//     static const char get_snapshot[] = "{\n"
-// 						"\"cmd\":\"get_snapshot\",\n"
-//                         "\"id\":\"123456\"\n"						
-// 						"}";
-//     sendCmd(m_clientSocket, get_snapshot);
-
-// }
-// /*发送校时指令*/
-// void LPR_Mng::sendAdjustTimeCmd(string timeStr)
-// {
-//     if(m_clientSocket == -1)
-//         printf("sendCmd error:TCP client disconnect...\n");
-//     char set_time[128] = {0};
-//     snprintf(set_time,sizeof(set_time),"{\n"
-// 						"\"cmd\":\"set_time\",\n"
-//                         "\"id\":\"132156\",\n"
-//                         "\"timestring\":\"%s\"\n"						
-// 						"}",timeStr.c_str());
-//     sendCmd(m_clientSocket, set_time);
-
-// }
 
 /*上传车牌识别结果*/
 void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char *smallImage,int smallImageSize)
 {
-	// 自动管理锁，出作用域解锁
-    std::unique_lock<mutex> lck(m_uploadMutex);
+    LPR_Info uploadInfo;
 
-    // printf("%s\n",jsonStr);
-	
 	// 判断JSON数据有无解析成功
     cJSON *json_root = cJSON_Parse(jsonStr);
     if (json_root == NULL) {
@@ -239,9 +211,9 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
     if (cJSON_IsString(timeString, "timeString")) {
         string strtmp = timeString->valuestring;    //2016-03-25 13:03:54
         strtmp[10] = 'T';                           //2016-03-25T13:03:54
-        m_uploadInfo.LPRTime = strtmp;
-        m_uploadInfo.uploadTime = time(NULL);
-        // log_message(INFO, "m_uploadInfo.LPRTime:%s", m_uploadInfo.LPRTime.c_str());
+        uploadInfo.LPRTime = strtmp;
+        uploadInfo.uploadTime = time(NULL);
+        // log_message(INFO, "uploadInfo.LPRTime:%s", uploadInfo.LPRTime.c_str());
     } else {
         clearUploadInfo();
         log_message(ERROR,"timeString isn't String");
@@ -260,11 +232,11 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
                 log_message(ERROR, "license change UTF8 :%s error", license->valuestring);
                 return ;
             }
-			m_uploadInfo.LicenseNoU8 = LicenseNoU8buf;
-            if(m_uploadInfo.LicenseNoU8 == "_无_"){
-                m_uploadInfo.LicenseNoU8 = "默A00000";
+			uploadInfo.LicenseNoU8 = LicenseNoU8buf;
+            if(uploadInfo.LicenseNoU8 == "_无_"){
+                uploadInfo.LicenseNoU8 = "默A00000";
             }
-            // log_message(INFO, "m_uploadInfo.LicenseNoU8:%s", m_uploadInfo.LicenseNoU8.c_str());
+            // log_message(INFO, "uploadInfo.LicenseNoU8:%s", uploadInfo.LicenseNoU8.c_str());
         } else {
             clearUploadInfo();
             log_message(ERROR,"license isn't String");
@@ -276,26 +248,26 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
         if (cJSON_IsNumber(colorType, "colorType")) {
             switch (colorType->valueint) {
             case LC_BLUE:
-                m_uploadInfo.LicenseColor = 0; // 蓝色
+                uploadInfo.LicenseColor = 0; // 蓝色
                 break;
             case LC_YELLOW:
-                m_uploadInfo.LicenseColor = 1; // 黄色
+                uploadInfo.LicenseColor = 1; // 黄色
                 break;
             case LC_BLACK:
-                m_uploadInfo.LicenseColor = 2; // 黑色
+                uploadInfo.LicenseColor = 2; // 黑色
                 break;
             case LC_WHITE:
-                m_uploadInfo.LicenseColor = 3; // 白色
+                uploadInfo.LicenseColor = 3; // 白色
                 break;
             case LC_GREEN:
-                m_uploadInfo.LicenseColor = 4; // 绿色
+                uploadInfo.LicenseColor = 4; // 绿色
                 break;
             case LC_YELLOW_GREEN:
                 log_message(INFO,"车牌颜色：黄绿色（未处理）");
-            //     m_uploadInfo.LicenseColor = 5; // 黄绿色
+            //     uploadInfo.LicenseColor = 5; // 黄绿色
             //     break;
             default:
-                m_uploadInfo.LicenseColor = 9; // 未确定
+                uploadInfo.LicenseColor = 9; // 未确定
                 break;
             }
         } else {
@@ -303,18 +275,18 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
             log_message(ERROR,"colorType isn't Number");
             return ;
         }
-        // log_message(INFO, "m_uploadInfo.LicenseColor:%d", m_uploadInfo.LicenseColor);
+        // log_message(INFO, "uploadInfo.LicenseColor:%d", uploadInfo.LicenseColor);
 
         // 车牌识别可信度
         cJSON *confidence = cJSON_GetObjectItem(PlateResult, "confidence");
         if (cJSON_IsNumber(confidence, "confidence")){
-            m_uploadInfo.confidence = confidence->valueint;
+            uploadInfo.confidence = confidence->valueint;
         }else {
             clearUploadInfo();
             log_message(ERROR,"confidence isn't Number");
             return ;
         }
-        // log_message(INFO, "m_uploadInfo.confidence:%d", m_uploadInfo.confidence);
+        // log_message(INFO, "uploadInfo.confidence:%d", uploadInfo.confidence);
     }
 
     char *bigBase64Image = new char[bigImageSize*2];
@@ -325,16 +297,16 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
     base64_encode(bigImage,bigBase64Image,bigImageSize);
     base64_encode(smallImage,smallBase64Image,smallImageSize);
     
-    m_uploadInfo.BigLicenseImage = bigBase64Image;
-    m_uploadInfo.SmaLicenseImage = smallBase64Image;
-    m_uploadInfo.BigLicenseLen = strlen(bigBase64Image);
-    m_uploadInfo.SmaLicenseLen = strlen(smallBase64Image);
+    uploadInfo.BigLicenseImage = bigBase64Image;
+    uploadInfo.SmaLicenseImage = smallBase64Image;
+    uploadInfo.BigLicenseLen = strlen(bigBase64Image);
+    uploadInfo.SmaLicenseLen = strlen(smallBase64Image);
 
     delete[] bigBase64Image;
     delete[] smallBase64Image;
 
-    // log_message(INFO, "m_uploadInfo.BigLicenseLen:%d", m_uploadInfo.BigLicenseLen);
-    // log_message(INFO, "m_uploadInfo.SmaLicenseLen:%d", m_uploadInfo.SmaLicenseLen);
+    // log_message(INFO, "uploadInfo.BigLicenseLen:%d", uploadInfo.BigLicenseLen);
+    // log_message(INFO, "uploadInfo.SmaLicenseLen:%d", uploadInfo.SmaLicenseLen);
     
     // if(smallImageSize != 0){
     //     unsigned long binImageSize = 500*1024;
@@ -348,101 +320,38 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
     //     // base64_encode(binImage,binImageBase64,binImageSize);
     //     printf("%d\n",__LINE__);
     //     // saveImage(binImage,binImageSize,"binImage");
-    //     m_uploadInfo.SmaLicenseBinImage = binImageBase64;
-    //     // log_message(INFO, "m_uploadInfo.SmaLicenseBinImageLen:%d", m_uploadInfo.SmaLicenseBinImage.length());
+    //     uploadInfo.SmaLicenseBinImage = binImageBase64;
+    //     // log_message(INFO, "uploadInfo.SmaLicenseBinImageLen:%d", uploadInfo.SmaLicenseBinImage.length());
 
     //     delete[] binImage;
     //     delete[] binImageBase64;
     // }
 
     // 尝试保存图片
-    // if(m_uploadInfo.BigLicenseImage.length() != 0){
-    //     Encoded_WritePhotoFile("BigImge.jpg",m_uploadInfo.BigLicenseImage);
+    // if(uploadInfo.BigLicenseImage.length() != 0){
+    //     Encoded_WritePhotoFile("BigImge.jpg",uploadInfo.BigLicenseImage);
     // }
-    // if(m_uploadInfo.SmaLicenseImage.length() != 0){
-    //     Encoded_WritePhotoFile("SmaImge.jpg",m_uploadInfo.SmaLicenseImage);
+    // if(uploadInfo.SmaLicenseImage.length() != 0){
+    //     Encoded_WritePhotoFile("SmaImge.jpg",uploadInfo.SmaLicenseImage);
     // }
-    // if(m_uploadInfo.SmaLicenseBinImage.length() != 0){
-    //     Encoded_WritePhotoFile("BinImge.jpg",m_uploadInfo.SmaLicenseBinImage);
+    // if(uploadInfo.SmaLicenseBinImage.length() != 0){
+    //     Encoded_WritePhotoFile("BinImge.jpg",uploadInfo.SmaLicenseBinImage);
     // }
 
     log_message(INFO,"recv vehPlateData: LicenseNoU8=%s, LicenseColor=%d, confidence=%lf,LPRTime=%s, BigLicenseLen=%d, SmaLicenseLen=%d",
-    m_uploadInfo.LicenseNoU8.c_str(), m_uploadInfo.LicenseColor, m_uploadInfo.confidence, m_uploadInfo.LPRTime.c_str(), m_uploadInfo.BigLicenseLen, m_uploadInfo.SmaLicenseLen);
+    uploadInfo.LicenseNoU8.c_str(), uploadInfo.LicenseColor, uploadInfo.confidence, uploadInfo.LPRTime.c_str(), uploadInfo.BigLicenseLen, uploadInfo.SmaLicenseLen);
     
     // 设置车牌识别结果为成功
-    m_uploadInfo.LPRResult = true;
+    uploadInfo.LPRResult = true;
 
 	// 通知条件变量等待所有线程
-    printf("m_uploadCV.notify_all()\n");
-	m_uploadCV.notify_all();
+    UploadHttpClient* upClient = UploadHttpClient::getInstance();
+    
+    upClient->PushLPRData1(uploadInfo);
 
+    upClient->PushLPRData2(uploadInfo);
+
+    upClient->PushLPRData3(uploadInfo);
+    
 	return ;
 }
-// /*上传抓拍图片数据*/
-// void LPR_Mng::uploadCapturePicture(char *jsonStr)
-// {
-//     // printf("%s:%d\n",__FILE__,__LINE__);
-//     // 自动管理锁，出作用域解锁
-//     std::unique_lock<mutex> lck(m_uploadMutex);
-
-//     // 判断JSON数据有无解析成功
-//     cJSON *json_root = cJSON_Parse(jsonStr);
-//     if (json_root == NULL) {
-//         // 解析失败
-//         log_message(ERROR, "JSON parsing failed!");
-//         return ;
-//     }
-
-//     cJSON *state_code = cJSON_GetObjectItem(json_root,"state_code");
-//     if(cJSON_IsNumber(state_code,"state_code")){
-//         if(state_code->valueint != 200){
-//             log_message(ERROR, "抓拍图片指令响应结果失败!");
-//             return ;
-//         }      
-//     }else{
-//         return ;
-//     }
-
-//     cJSON *imgdata = cJSON_GetObjectItem(json_root,"imgdata");
-//     if(cJSON_IsString(imgdata,"imgdata")){
-//         m_uploadInfo.CapturePictureData = imgdata->valuestring;
-//     }else{
-//         return ;
-//     }
-
-//     if(m_uploadInfo.CapturePictureData.length() != 0){
-//         Encoded_WritePhotoFile("CaptureImage.jpg",m_uploadInfo.CapturePictureData);
-//     }
-// 	//通知条件变量等待所有线程
-// 	m_uploadCV.notify_all();
-// }
-// /*上传校时结果*/
-// void LPR_Mng::uploadAdjustTimeResult(char *jsonStr)
-// {
-
-//     // 自动管理锁，出作用域解锁
-//     std::unique_lock<mutex> lck(m_uploadMutex);
-
-//     // 判断JSON数据有无解析成功
-//     cJSON *json_root = cJSON_Parse(jsonStr);
-//     if (json_root == NULL) {
-//         // 解析失败
-//         log_message(ERROR, "JSON parsing failed!");
-//         return ;
-//     }
-
-//     cJSON *state_code = cJSON_GetObjectItem(json_root,"state_code");
-//     if(cJSON_IsNumber(state_code,"state_code")){
-//         if(state_code->valueint != 200){
-//             log_message(ERROR, "校时指令响应结果--失败!");
-//             return ;
-//         }else{
-//             m_uploadInfo.AdjustTimeResult = true;
-//         }      
-//     }else{
-//         return ;
-//     }
-
-// 	//通知条件变量等待所有线程
-// 	m_uploadCV.notify_all();
-// }

@@ -16,8 +16,12 @@ using std::string;
 string GetLPRServerHost(void);
 // 读取车牌相机设备数据的TCP服务器端口
 int GetLPRServerPort(void);
-// 读取收费系统的HTTP服务器IP
-string GetRemoteHost(void);
+// 读取收费系统的HTTP服务器1的IP
+string GetRemoteHost1(void);
+// 
+string GetRemoteHost2(void);
+// 
+string GetRemoteHost3(void);
 // 读取收费系统的HTTP服务器端口号
 int GetRemotePort(void);
 // 读取门架编号
@@ -34,5 +38,7 @@ string GetLaneNum(void);
 string GetShootPosition(void);
 // 读取门架顺序号
 int GetGantryOrderNum(void);
+// 读取日志路径
+string GetLogPath(void);
 
 #endif // _GETCONFIGPARAM_H_

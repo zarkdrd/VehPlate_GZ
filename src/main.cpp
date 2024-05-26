@@ -11,10 +11,13 @@
 #include "auto_version.h"
 #include "LPR_Mng.h"
 #include "UploadHttpClient.h"
+#include "GetConfigParam.h"
 
 int main(void)
 {
-	LOG_INIT("ArtcLog");
+    string logPath = GetLogPath();
+	LOG_INIT(logPath.c_str());
+    
 	create_signal_capture();
 	log_message(INFO, "============= Soft version:%s  Compile Time: %s =============", VERSION, COMPILEDATE);
 

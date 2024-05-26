@@ -49,22 +49,56 @@ int GetLPRServerPort(void)
     return LPRServerPort;
 }
 // 读取收费系统的服务器IP
-string GetRemoteHost(void)
+string GetRemoteHost1(void)
 {
-    string RemoteHost;
+    string RemoteHost1;
     try{
-        RemoteHost = g_config.GetStringValue("HTTP","RemoteHost","0.0.0.0");
+        RemoteHost1 = g_config.GetStringValue("HTTP","RemoteHost1","0.0.0.0");
     }catch(string Msg){
         log_message(ERROR,"读取配置文件失败，原因是：%s",Msg.c_str());
-        return nullptr;
+        return "";
     }
     catch(...){
         log_message(ERROR,"读取配置文件失败，原因未知");
-        return nullptr;
+        return "";
     }
-    log_message(INFO,"读取到配置文件信息，[HTTP.RemoteHost]:%s",RemoteHost.c_str());
+    log_message(INFO,"读取到配置文件信息，[HTTP.RemoteHost1]:%s",RemoteHost1.c_str());
 
-    return RemoteHost;
+    return RemoteHost1;
+}
+string GetRemoteHost2(void)
+{
+    string RemoteHost2;
+    try{
+        RemoteHost2 = g_config.GetStringValue("HTTP","RemoteHost2","0.0.0.0");
+    }catch(string Msg){
+        log_message(ERROR,"读取配置文件失败，原因是：%s",Msg.c_str());
+        return "";
+    }
+    catch(...){
+        log_message(ERROR,"读取配置文件失败，原因未知");
+        return "";
+    }
+    log_message(INFO,"读取到配置文件信息，[HTTP.RemoteHost2]:%s",RemoteHost2.c_str());
+
+    return RemoteHost2;
+}
+string GetRemoteHost3(void)
+{
+    string RemoteHost3;
+    try{
+        RemoteHost3 = g_config.GetStringValue("HTTP","RemoteHost3","0.0.0.0");
+    }catch(string Msg){
+        log_message(ERROR,"读取配置文件失败，原因是：%s",Msg.c_str());
+        return "";
+    }
+    catch(...){
+        log_message(ERROR,"读取配置文件失败，原因未知");
+        return "";
+    }
+    log_message(INFO,"读取到配置文件信息，[HTTP.RemoteHost3]:%s",RemoteHost3.c_str());
+
+    return RemoteHost3;
 }
 // 读取收费系统的服务器端口号
 int GetRemotePort(void)
@@ -213,4 +247,21 @@ int GetGantryOrderNum(void)
 
     return gantryOrderNum;
 }
+// 读取日志存放路径
+string GetLogPath(void)
+{
+    string LogPath;
+    try{
+        LogPath = g_config.GetStringValue("INFO","LogPath","./log");
+    }catch(string Msg){
+        log_message(ERROR,"读取配置文件失败，原因是：%s",Msg.c_str());
+        return nullptr;
+    }
+    catch(...){
+        log_message(ERROR,"读取配置文件失败，原因未知");
+        return nullptr;
+    }
+    log_message(INFO,"读取到配置文件信息，[INFO.LogPath]:%s",LogPath.c_str());
 
+    return LogPath;
+}

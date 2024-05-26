@@ -87,7 +87,7 @@ void UploadHttpClient::EncodeReqInit(string &bodyStr,string& filenameStr)
 	// std::cout<<"bodyStr:"<<bodyStr<<std::endl;
 }
 // 封装基础数据上传的JSON数据
-void UploadHttpClient::EncodeReqBaseInfo(string &bodyStr,string& filenameStr)
+void UploadHttpClient::EncodeReqBaseInfo(string &bodyStr,string& filenameStr,string& remoteHost)
 {
 	map<string,string> sortMap;	// 用于保存与排序键值对
 	Poco::JSON::Object obj;		// 最外层对象
@@ -100,7 +100,7 @@ void UploadHttpClient::EncodeReqBaseInfo(string &bodyStr,string& filenameStr)
 	UnixToChrTime2(timestampNum,timestampCtr);
 	string timestampStr = timestampCtr;
 	string createTimeStr = timestampCtr;
-	string picBaseId = GetPicBaseId();
+	string picBaseId = GetPicBaseId(remoteHost);
 	int cameraNum = atoi(m_cameraNum.c_str());
 
 	obj.set("signType","MD5");
@@ -273,7 +273,7 @@ void UploadHttpClient::EncodeReqImgInfo(string &bodyStr,string& filenameStr,cons
 	// std::cout<<"bodyStr:"<<bodyStr<<std::endl;
 }
 // 封装状态信息上传的JSON数据
-void UploadHttpClient::EncodeReqState(string &bodyStr,string& filenameStr)
+void UploadHttpClient::EncodeReqState(string &bodyStr,string& filenameStr,string& remoteHost)
 {
 	map<string,string> sortMap;	// 用于保存与排序键值对
 	Poco::JSON::Object obj;		// 最外层对象
@@ -286,8 +286,17 @@ void UploadHttpClient::EncodeReqState(string &bodyStr,string& filenameStr)
 	UnixToChrTime2(timestampNum,timestampCtr);
 	string timestampStr = timestampCtr;
 	string stateTimeStr = timestampCtr;
-	string stateId = GetStateId();
-	string ImageJourCount = std::to_string(LPR_Vector.size());
+	string stateId = GetStateId(remoteHost);
+
+	string ImageJourCount;
+	if(remoteHost == m_RemoteHost1){
+		ImageJourCount = std::to_string(LPR_Vector1.size());
+	}else if(remoteHost == m_RemoteHost2){
+		ImageJourCount = std::to_string(LPR_Vector2.size());
+	}else{
+		ImageJourCount = std::to_string(LPR_Vector3.size());
+	}
+	
 	int cameraNum = atoi(m_cameraNum.c_str());
 	unsigned long runningTimeNum = time(NULL) - m_startTime;
 
@@ -493,8 +502,24 @@ string UploadHttpClient::GetFilename(enum ReqType reqType)
 	string FileNameStr = prefixStr+"_"+senderStr+"_"+timeStr+"@_@json";
 	return FileNameStr;
 }
+void CreateDir(const char * dirname)
+{
+	// 检查目录是否存在  
+    if (access(dirname, F_OK) != 0) {  
+        // 目录不存在，尝试创建它  
+        if (mkdir(dirname, 0755) == -1) {  
+            // 创建目录失败  
+            perror("mkdir failed");
+        } else {  
+            printf("Directory '%s' created successfully.\n", dirname);  
+        }  
+    } else {  
+        // 目录已经存在  
+        // printf("Directory '%s' already exists.\n", dirname);  
+    }  
+}
 // 基础数据上传流水号处理    
-string UploadHttpClient::GetPicBaseId()
+string UploadHttpClient::GetPicBaseId(string& remoteHost)
 {
 	// 批次内序号
 	int baseBatchNum;
@@ -502,11 +527,20 @@ string UploadHttpClient::GetPicBaseId()
 	char rBuf[14] = {0};
 	// 文件描述符与接收返回值
 	int fd, ret;
+	CreateDir("./IdTxt");
+	string txtName;
+	if(remoteHost == m_RemoteHost1){
+		txtName = "./IdTxt/PicBaseId1.txt";
+	}else if(remoteHost == m_RemoteHost2){
+		txtName = "./IdTxt/PicBaseId2.txt";
+	}else{
+		txtName = "./IdTxt/PicBaseId3.txt";
+	}
 
 	mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH; // 0666  
   
 	// 打开文件，没有则创建
-	fd = open("PicBaseId.txt",O_RDWR|O_CREAT|O_TRUNC, mode);
+	fd = open(txtName.c_str(),O_RDWR|O_CREAT|O_TRUNC, mode);
 	if(fd < 0){
 		log_message(ERROR,"open error");
 		return nullptr;
@@ -570,7 +604,7 @@ string UploadHttpClient::GetPicBaseId()
 	return IdBuf;
 } 
 // 图片上传流水编号处理   
-string UploadHttpClient::GetPicId()
+string UploadHttpClient::GetPicId(string& remoteHost)
 {
 	// 批次内序号
 	int baseBatchNum;
@@ -578,11 +612,19 @@ string UploadHttpClient::GetPicId()
 	char rBuf[17] = {0};
 	// 文件描述符与接收返回值
 	int fd, ret;
-
+	string txtName;
+	if(remoteHost == m_RemoteHost1){
+		txtName = "./IdTxt/PicId1.txt";
+	}else if(remoteHost == m_RemoteHost2){
+		txtName = "./IdTxt/PicId2.txt";
+	}else{
+		txtName = "./IdTxt/PicId3.txt";
+	}
+	
 	mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH; // 0666  
   
 	// 打开文件，没有则创建
-	fd = open("PicId.txt",O_RDWR|O_CREAT|O_TRUNC, mode);
+	fd = open(txtName.c_str(),O_RDWR|O_CREAT|O_TRUNC, mode);
 	if(fd < 0){
 		log_message(ERROR,"open error");
 		return nullptr;
@@ -648,7 +690,7 @@ string UploadHttpClient::GetPicId()
 	return IdBuf;
 }   
 // 状态信息上传流水号处理    
-string UploadHttpClient::GetStateId()
+string UploadHttpClient::GetStateId(string& remoteHost)
 {
 	// 批次内序号
 	int batchNum;
@@ -656,11 +698,19 @@ string UploadHttpClient::GetStateId()
 	char rBuf[14] = {0};
 	// 文件描述符与接收返回值
 	int fd, ret;
+	string txtName;
+	if(remoteHost == m_RemoteHost1){
+		txtName = "./IdTxt/StateId1.txt";
+	}else if(remoteHost == m_RemoteHost2){
+		txtName = "./IdTxt/StateId2.txt";
+	}else{
+		txtName = "./IdTxt/StateId3.txt";
+	}
 
 	mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH; // 0666  
   
 	// 打开文件，没有则创建
-	fd = open("StateId.txt",O_RDWR|O_CREAT|O_TRUNC, mode);
+	fd = open(txtName.c_str(),O_RDWR|O_CREAT|O_TRUNC, mode);
 	if(fd < 0){
 		log_message(ERROR,"open error");
 		return nullptr;

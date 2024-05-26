@@ -18,9 +18,11 @@
 
 #define TEST 0
 
-void LPRDataThreadFun(UploadHttpClient* upClient);
-void StateThreadFun(UploadHttpClient* upClient);
-void DeleteThreadFun(UploadHttpClient* upClient);
+extern void LPRDataThreadFun1(UploadHttpClient* upClient);
+extern void LPRDataThreadFun2(UploadHttpClient* upClient);
+extern void LPRDataThreadFun3(UploadHttpClient* upClient);
+
+extern void DeleteThreadFun(UploadHttpClient* upClient);
 
 UploadHttpClient* UploadHttpClient::getInstance()
 {
@@ -29,7 +31,9 @@ UploadHttpClient* UploadHttpClient::getInstance()
 } 
 UploadHttpClient::UploadHttpClient()
 {
-	m_RemoteHost = GetRemoteHost();
+	m_RemoteHost1 = GetRemoteHost1();
+	m_RemoteHost2 = GetRemoteHost2();
+	m_RemoteHost3 = GetRemoteHost3();
 	m_RemotePort = GetRemotePort();
 	m_gantryId  = GetGantryId();
 	m_cameraNum = GetCameraNum();
@@ -49,120 +53,137 @@ UploadHttpClient::~UploadHttpClient()
 bool UploadHttpClient::UploadStart()
 {
 	// log_message(INFO,"UploadStart!");
-	SendReqInit();		// 循环发送初始化
-	uploadFlag = true;
-	LPRDataThread = new thread(LPRDataThreadFun,this);
-	stateThread = new thread(StateThreadFun,this);
+	threadFlag = true;
+	LPRDataThread1 = new thread(LPRDataThreadFun1,this);
+	LPRDataThread2 = new thread(LPRDataThreadFun2,this);
+	LPRDataThread3 = new thread(LPRDataThreadFun3,this);
 	deleteThread = new thread(DeleteThreadFun,this);
 	return true;
 }
 bool UploadHttpClient::UploadStop()
 {
-	uploadFlag = false;
-	LPRDataThread->join();
-	stateThread->join();
-	deleteThread->join();
-	delete LPRDataThread;
-	delete stateThread;
-	delete deleteThread;
-	LPRDataThread = nullptr;
-	stateThread = nullptr;
-	deleteThread = nullptr;
+	threadFlag = false;
+	if(LPRDataThread1 != nullptr){
+		LPRDataThread1->join();
+		delete LPRDataThread1;
+		LPRDataThread1 = nullptr;
+	}
+	if(LPRDataThread2 != nullptr){
+		LPRDataThread2->join();
+		delete LPRDataThread2;
+		LPRDataThread2 = nullptr;
+	}
+	if(LPRDataThread3 != nullptr){
+		LPRDataThread3->join();
+		delete LPRDataThread3;
+		LPRDataThread3 = nullptr;
+	}
+	if(deleteThread != nullptr){
+		deleteThread->join();	
+		delete deleteThread;
+		deleteThread = nullptr;
+	}
+
 	// log_message(INFO,"UploadStop...");
 	return true;
 }
 // 发送初始化数据
-void UploadHttpClient::SendReqInit()
+void UploadHttpClient::SendReqInit(string& remoteHost)
 {
 	// 循环发送设备初始化请求，等待初始化成功
 #if TEST
 	// 测试用
 	int count = 3;
-	while(count --){
-		if(PostReqInit()==false){
-			if(count == 0)
-				log_message(ERROR,"PostReqInit failed!");
+	while(count--){
+		if(PostReqInit(remoteHost)==false){
+			if( count == 0)
+				log_message(WARN,"PostReqInit to %s failed!",remoteHost.c_str());
 		}
 	}
-	log_message(INFO,"PostReqInit success");
+	if(count>0)
+		log_message(INFO,"PostReqInit to %s success",remoteHost.c_str());
 #else if	
 	int count = 0;
-	while(PostReqInit()==false){
+	while(threadFlag){
+		if(PostReqInit(remoteHost)==true){
+			log_message(INFO,"SendReqInit to %s success",remoteHost.c_str());
+			break;
+		}
 		if(count < 1){
-			log_message(WARN,"SendReqInit failed");
+			log_message(WARN,"SendReqInit to %s failed",remoteHost.c_str());
 			count = 1;
 		}
 		sleep(1);
 	}
-	log_message(INFO,"SendReqInit success");
+	
 	count = 0;
 #endif
 }
 // 发送基础数据
-bool UploadHttpClient::SendBaseInfo()
+bool UploadHttpClient::SendBaseInfo(string& remoteHost)
 {
 	// log_message(INFO,"SendBaseInfo");
 	for(int i=3;i>0;i--){
-		if(PostReqBaseInfo()){
-			log_message(INFO,"SendBaseInfo success");
+		if(PostReqBaseInfo(remoteHost)){
+			log_message(INFO,"SendBaseInfo to %s success",remoteHost.c_str());
 			return true;
 		}
 		sleep(1);
 	}
-	log_message(WARN,"SendBaseInfo failed!");
+	log_message(WARN,"SendBaseInfo to %s failed!",remoteHost.c_str());
 	return false;
 }
 // 发送流水数据
-bool UploadHttpClient::SendFlowingInfo(const string &picId,const LPR_Info *pLPR_Info)
+bool UploadHttpClient::SendFlowingInfo(string& remoteHost,const string &picId,const LPR_Info *pLPR_Info)
 {
 	int ret,i;
 	// log_message(INFO,"SendFlowingInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// 失败则尝试重发三次
 	for(i=3;i>0;i--){
-		ret = PostReqFlowingInfo(picId,pLPR_Info);
+		ret = PostReqFlowingInfo(remoteHost,picId,pLPR_Info);
 		// 发送成功且响应成功
 		if(ret == 0){
-			log_message(INFO,"SendFlowingInfo:%s success",pLPR_Info->LicenseNoU8.c_str());
+			log_message(INFO,"SendFlowingInfo to %s %s success",remoteHost.c_str(),pLPR_Info->LicenseNoU8.c_str());
 			return true ;
 		}
 		sleep(1);		
 	}
-	log_message(WARN,"SendFlowingInfo %s failed!",pLPR_Info->LicenseNoU8.c_str());
+	log_message(WARN,"SendFlowingInfo to %s %s failed!",remoteHost.c_str(),pLPR_Info->LicenseNoU8.c_str());
 	return false;
 }
 // 发送图片数据
-bool UploadHttpClient::SendImgInfo(const string &picId,const LPR_Info *pLPR_Info)
+bool UploadHttpClient::SendImgInfo(string& remoteHost,const string &picId,const LPR_Info *pLPR_Info)
 {
 	int ret,i;
 	// log_message(INFO,"SendImgInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// 失败则尝试重发三次
 	for(i=3;i>0;i--){
-		ret = PostReqImgInfo(picId,pLPR_Info);
+		ret = PostReqImgInfo(remoteHost,picId,pLPR_Info);
 		// 发送成功且响应成功
 		if(ret == 0){
-			log_message(INFO,"SendImgInfo:%s success",pLPR_Info->LicenseNoU8.c_str());
+			log_message(INFO,"SendImgInfo to %s %s success",remoteHost.c_str(),pLPR_Info->LicenseNoU8.c_str());
 			return true ;
 		}
 		sleep(1);		
 	}
-	log_message(WARN,"SendFlowingInfo %s failed!",pLPR_Info->LicenseNoU8.c_str());
+	log_message(WARN,"SendFlowingInfo to %s %s failed!",remoteHost.c_str(),pLPR_Info->LicenseNoU8.c_str());
 	return false;
 }
 // 发送状态信息
-bool UploadHttpClient::SendState()
+bool UploadHttpClient::SendState(string& remoteHost)
 {
 	// log_message(INFO,"SendState");
 	static int count = 0;
 	for(int i=3;i>0;i--){
-		if(PostReqState()){
-			log_message(INFO,"SendState success");
+		if(PostReqState(remoteHost)){
+			log_message(INFO,"SendState to %s success",remoteHost.c_str());
 			count = 0;
 			return true;
 		}
 		sleep(1);
 	}
 	if(count < 1){
-		log_message(WARN,"SendState failed!");
+		log_message(WARN,"SendState to %s failed!",remoteHost.c_str());
 		count = 1;
 	}
 	
@@ -170,8 +191,11 @@ bool UploadHttpClient::SendState()
 }
 
 // Post发送请求数据
-bool UploadHttpClient::PostRequest(string& bodyStr, string& resultStr,const string& filenameStr)
+bool UploadHttpClient::PostRequest(string& remoteHost,string& bodyStr, string& resultStr,const string& filenameStr)
 {
+	static int count1 = 0;
+	static int count2 = 0;
+	static int count3 = 0;
 	try{
 		//指定服务器地址和访问路径
 		std::string path = "/etcdfs/api/"+m_gantryId+"/json/";
@@ -179,7 +203,7 @@ bool UploadHttpClient::PostRequest(string& bodyStr, string& resultStr,const stri
 		// printf("path:%s\n",path.c_str());
 		Poco::URI uri;
 		uri.setScheme("http");
-		uri.setHost(m_RemoteHost);
+		uri.setHost(remoteHost);
 		uri.setPort(m_RemotePort);
 		uri.setPath(path);
 
@@ -218,12 +242,26 @@ bool UploadHttpClient::PostRequest(string& bodyStr, string& resultStr,const stri
 
 		delete http_session;
 		http_session = nullptr;
+
+		if(remoteHost == m_RemoteHost1){
+			count1 = 0;
+		}else if(remoteHost == m_RemoteHost2){
+			count2 = 0;
+		}else{
+			count3 = 0;
+		}
 		return true;
 	}catch (Poco::Exception& exc){
-		if(filenameStr.find("INIT_VIUINIT_REQ") == std::string::npos && filenameStr.find("MON_BVIUSTATE_REQ") == std::string::npos){
-			log_message(ERROR, "Http Post出错: code = %d, %s", exc.code(), exc.displayText().c_str());
+		if(count1 < 1 && remoteHost == m_RemoteHost1){
+			log_message(ERROR, "Http Post to %s 出错: code = %d, %s", remoteHost.c_str(), exc.code(), exc.displayText().c_str());
+			count1 = 1;
+		}else if(count2 < 1 && remoteHost == m_RemoteHost2){
+			log_message(ERROR, "Http Post to %s 出错: code = %d, %s", remoteHost.c_str(), exc.code(), exc.displayText().c_str());
+			count2 = 1;
+		}else if(count3 < 1 && remoteHost == m_RemoteHost3){
+			log_message(ERROR, "Http Post to %s 出错: code = %d, %s", remoteHost.c_str(), exc.code(), exc.displayText().c_str());
+			count3 = 1;
 		}
-			
 	}catch (std::exception& exc){
 		log_message(ERROR, "Http Post出错: %s", exc.what());
 	}catch (...){
@@ -233,14 +271,14 @@ bool UploadHttpClient::PostRequest(string& bodyStr, string& resultStr,const stri
 	return false;
 }
 // 设备初始化Post
-bool UploadHttpClient::PostReqInit()
+bool UploadHttpClient::PostReqInit(string& remoteHost)
 {
 	string bodyStr,respStr,filenameStr;
 	// 封装JSON数据
 	EncodeReqInit(bodyStr,filenameStr);
 
 	// post发送数据
-	if(PostRequest(bodyStr,respStr,filenameStr)==false){
+	if(PostRequest(remoteHost,bodyStr,respStr,filenameStr)==false){
 		// printf("body:%s",bodyStr.c_str());
 		return false;
 	}
@@ -256,14 +294,14 @@ bool UploadHttpClient::PostReqInit()
 	return true;
 }                  
 // 基础数据上传Post
-bool UploadHttpClient::PostReqBaseInfo()
+bool UploadHttpClient::PostReqBaseInfo(string& remoteHost)
 {
 	string bodyStr,respStr,filenameStr;
 	// 封装JSON数据
-	EncodeReqBaseInfo(bodyStr,filenameStr);
+	EncodeReqBaseInfo(bodyStr,filenameStr,remoteHost);
 
 	// post发送数据
-	if(PostRequest(bodyStr,respStr,filenameStr)==false){
+	if(PostRequest(remoteHost,bodyStr,respStr,filenameStr)==false){
 		// printf("body:%s",bodyStr.c_str());
 		return false;
 	}
@@ -279,7 +317,7 @@ bool UploadHttpClient::PostReqBaseInfo()
 	return true;
 }     
 // 图片流水数据上传Post
-int UploadHttpClient::PostReqFlowingInfo(const string &picId,const LPR_Info *pLPR_Info)
+int UploadHttpClient::PostReqFlowingInfo(string& remoteHost,const string &picId,const LPR_Info *pLPR_Info)
 {
 	string bodyStr,respStr,filenameStr;
 	// 封装JSON数据
@@ -287,7 +325,7 @@ int UploadHttpClient::PostReqFlowingInfo(const string &picId,const LPR_Info *pLP
 
 	// log_message(INFO,"PostReqFlowingInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// post发送数据
-	if(PostRequest(bodyStr,respStr,filenameStr)==false){
+	if(PostRequest(remoteHost,bodyStr,respStr,filenameStr)==false){
 		// printf("body:%s",bodyStr.c_str());
 		return -1;
 	}
@@ -303,7 +341,7 @@ int UploadHttpClient::PostReqFlowingInfo(const string &picId,const LPR_Info *pLP
 	return 0;
 }              
 // 图片上传Post
-int UploadHttpClient::PostReqImgInfo(const string &picId,const LPR_Info *pLPR_Info)
+int UploadHttpClient::PostReqImgInfo(string& remoteHost,const string &picId,const LPR_Info *pLPR_Info)
 {
 	string bodyStr,respStr,filenameStr;
 	// 封装JSON数据
@@ -311,7 +349,7 @@ int UploadHttpClient::PostReqImgInfo(const string &picId,const LPR_Info *pLPR_In
 
 	// log_message(INFO,"PostReqImgInfo:%s",pLPR_Info->LicenseNoU8.c_str());
 	// post发送数据
-	if(PostRequest(bodyStr,respStr,filenameStr)==false){
+	if(PostRequest(remoteHost,bodyStr,respStr,filenameStr)==false){
 		// printf("body:%s",bodyStr.c_str());
 		return -1;
 	}
@@ -327,15 +365,15 @@ int UploadHttpClient::PostReqImgInfo(const string &picId,const LPR_Info *pLPR_In
 	return 0;
 }      
 // 状态信息上传Post
-bool UploadHttpClient::PostReqState()
+bool UploadHttpClient::PostReqState(string& remoteHost)
 {
 	string bodyStr,respStr,filenameStr;
 	// 封装JSON数据
-	EncodeReqState(bodyStr,filenameStr);
+	EncodeReqState(bodyStr,filenameStr,remoteHost);
 
 	// log_message(INFO,"PostReqState:%s",filenameStr.c_str());
 	// post发送数据
-	if(PostRequest(bodyStr,respStr,filenameStr)==false){
+	if(PostRequest(remoteHost,bodyStr,respStr,filenameStr)==false){
 		// printf("body:%s",bodyStr.c_str());
 		return false;
 	}
