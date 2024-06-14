@@ -435,7 +435,7 @@ int doAsyncRecvPacket(SOCKET client,int packetSize,char fileName[])
 			{
 				//其它json格式数据，建议使用JSON库进行解析
 				char *jsonstr = (char *)(&recvBuffer[0]);
-				printf("recv ivs result:\n%s",jsonstr);
+				// printf("recv ivs result:\n%s",jsonstr);
 				if (strstr(jsonstr, "\"cmd\":\"offline\"") != NULL)
 				{
                     //注册脱机后，服务端的返回

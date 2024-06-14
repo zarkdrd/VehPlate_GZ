@@ -90,6 +90,7 @@ private:
     string m_laneNum;               // 车道编号
     string m_shootPosition;         // 拍摄位置，1-车头，2-车尾
     time_t m_startTime;             // 开机时间
+    int m_deleteTI;                 // 删除容器中过时数据的时间间隔
 
     thread* LPRDataThread1;         // 用于上传车牌数据的线程
     thread* LPRDataThread2;

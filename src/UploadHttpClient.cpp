@@ -42,6 +42,7 @@ UploadHttpClient::UploadHttpClient()
 	m_laneNum   = GetLaneNum();
 	m_shootPosition  = GetShootPosition();
 	m_gantryOrderNum = GetGantryOrderNum();		
+	m_deleteTI = GetDeleteTI();
 
 	m_startTime = time(NULL);
 	UploadStart();
@@ -107,6 +108,7 @@ void UploadHttpClient::SendReqInit(string& remoteHost)
 	while(threadFlag){
 		if(PostReqInit(remoteHost)==true){
 			log_message(INFO,"SendReqInit to %s success",remoteHost.c_str());
+			count = 0;
 			break;
 		}
 		if(count < 1){
@@ -115,8 +117,6 @@ void UploadHttpClient::SendReqInit(string& remoteHost)
 		}
 		sleep(1);
 	}
-	
-	count = 0;
 #endif
 }
 // 发送基础数据
@@ -173,20 +173,14 @@ bool UploadHttpClient::SendImgInfo(string& remoteHost,const string &picId,const 
 bool UploadHttpClient::SendState(string& remoteHost)
 {
 	// log_message(INFO,"SendState");
-	static int count = 0;
 	for(int i=3;i>0;i--){
 		if(PostReqState(remoteHost)){
-			log_message(INFO,"SendState to %s success",remoteHost.c_str());
-			count = 0;
+			// log_message(INFO,"SendState to %s success",remoteHost.c_str());
 			return true;
 		}
 		sleep(1);
 	}
-	if(count < 1){
-		log_message(WARN,"SendState to %s failed!",remoteHost.c_str());
-		count = 1;
-	}
-	
+	log_message(WARN,"SendState to %s failed!",remoteHost.c_str());
 	return false;
 }
 

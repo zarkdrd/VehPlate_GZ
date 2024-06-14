@@ -3,7 +3,6 @@
 
 #define STATE_TI 5*60           // 状态上传时间间隔     单位（秒）
 #define DELETE_CHECK_TI 10      // 检测删除数据时间间隔 单位（秒)
-#define TIMEOUT_TI 60         // 判断数据超时时间间隔 单位（秒）
 
 // 等待条件变量通知
 bool UploadHttpClient::waitingCV1(void)
@@ -44,12 +43,14 @@ void LPRDataThreadFun1(UploadHttpClient* upClient)
 	time_t time_now,time_pre;
 	upClient->SendReqInit(upClient->m_RemoteHost1);		// 循环发送初始化
 	if(upClient->threadFlag && upClient->SendBaseInfo(upClient->m_RemoteHost1)==false){
-		log_message(ERROR,"First SendBaseInfo to %s failed!",upClient->m_RemoteHost1.c_str());
+		log_message(WARN,"First SendBaseInfo to %s failed!",upClient->m_RemoteHost1.c_str());
 	}
-	if(upClient->threadFlag && upClient->SendState(upClient->m_RemoteHost1)==false)
-	{
-		log_message(ERROR,"First SendState to %s failed!",upClient->m_RemoteHost1.c_str());
+	if(upClient->threadFlag && upClient->SendState(upClient->m_RemoteHost1)==false){
+		log_message(WARN,"First SendState to %s failed!",upClient->m_RemoteHost1.c_str());
+	}else if(upClient->threadFlag){
+		log_message(INFO,"First SendState to %s success!",upClient->m_RemoteHost1.c_str());
 	}
+	
 	time_pre = time(NULL);
 	while(upClient->threadFlag)
 	{
@@ -79,12 +80,14 @@ void LPRDataThreadFun2(UploadHttpClient* upClient)
 	time_t time_now,time_pre;
 	upClient->SendReqInit(upClient->m_RemoteHost2);		// 循环发送初始化
 	if(upClient->threadFlag && upClient->SendBaseInfo(upClient->m_RemoteHost2)==false){
-		log_message(ERROR,"First SendBaseInfo to %s failed!",upClient->m_RemoteHost2.c_str());
+		log_message(WARN,"First SendBaseInfo to %s failed!",upClient->m_RemoteHost2.c_str());
 	}
-	if(upClient->threadFlag && upClient->SendState(upClient->m_RemoteHost2)==false)
-	{
-		log_message(ERROR,"First SendState to %s failed!",upClient->m_RemoteHost2.c_str());
+	if(upClient->threadFlag && upClient->SendState(upClient->m_RemoteHost2)==false){
+		log_message(WARN,"First SendState to %s failed!",upClient->m_RemoteHost2.c_str());
+	}else if(upClient->threadFlag){
+		log_message(INFO,"First SendState to %s success!",upClient->m_RemoteHost2.c_str());
 	}
+
 	time_pre = time(NULL);
 	while(upClient->threadFlag)
 	{
@@ -114,12 +117,14 @@ void LPRDataThreadFun3(UploadHttpClient* upClient)
 	time_t time_now,time_pre;
 	upClient->SendReqInit(upClient->m_RemoteHost3);		// 循环发送初始化
 	if(upClient->threadFlag && upClient->SendBaseInfo(upClient->m_RemoteHost3)==false){
-		log_message(ERROR,"First SendBaseInfo to %s failed!",upClient->m_RemoteHost3.c_str());
+		log_message(WARN,"First SendBaseInfo to %s failed!",upClient->m_RemoteHost3.c_str());
 	}
-	if(upClient->threadFlag && upClient->SendState(upClient->m_RemoteHost3)==false)
-	{
-		log_message(ERROR,"First SendState to %s failed!",upClient->m_RemoteHost3.c_str());
+	if(upClient->threadFlag && upClient->SendState(upClient->m_RemoteHost3)==false){
+		log_message(WARN,"First SendState to %s failed!",upClient->m_RemoteHost3.c_str());
+	}else if(upClient->threadFlag){
+		log_message(INFO,"First SendState to %s success!",upClient->m_RemoteHost3.c_str());
 	}
+
 	time_pre = time(NULL);
 	while(upClient->threadFlag)
 	{
@@ -167,61 +172,91 @@ void DeleteThreadFun(UploadHttpClient* upClient)
 void UploadHttpClient::UploadLPRDataToServer1()
 {
 	bool ret;
-	string picId = GetPicId(m_RemoteHost1);
-	std::lock_guard<std::mutex> lock(vectorMutex1);
-	if(LPR_Vector1.empty())
+	vectorMutex1.lock();
+	if(LPR_Vector1.empty()){
+		vectorMutex1.unlock();
 		return;
-
-	LPR_Info* pLPR_Info = &(LPR_Vector1.back());
-	// log_message(INFO,"UploadLPRDataToServer1 %s",pLPR_Info->LicenseNoU8.c_str());
-	ret = SendFlowingInfo(m_RemoteHost1,picId,pLPR_Info);
-	if(ret){
-		ret = SendImgInfo(m_RemoteHost1,picId,pLPR_Info);
 	}
-	// 如果发送成功则从容器中删除
-	if(ret)
-		LPR_Vector1.pop_back();
 
+	LPR_Info LPR_Info_Tmp = LPR_Vector1.back();
+	vectorMutex1.unlock();
+
+	string picId = GetPicId(m_RemoteHost1);
+	log_message(INFO,"send to %s's picId:%s",m_RemoteHost1.c_str(),picId.c_str());
+
+	// log_message(INFO,"UploadLPRDataToServer1 %s",LPR_Info_Tmp.LicenseNoU8.c_str());
+	ret = SendFlowingInfo(m_RemoteHost1,picId,&LPR_Info_Tmp);
+	if(ret){
+		ret = SendImgInfo(m_RemoteHost1,picId,&LPR_Info_Tmp);
+	}
+
+	// 如果发送成功则从容器中删除
+	if(ret){
+		vectorMutex1.lock();
+		LPR_Vector1.pop_back();
+		vectorMutex1.unlock();
+	}
+		
 	return ;
 }
 void UploadHttpClient::UploadLPRDataToServer2()
 {
 	bool ret;
-	string picId = GetPicId(m_RemoteHost2);
-	std::lock_guard<std::mutex> lock(vectorMutex2);
-	if(LPR_Vector2.empty())
+
+	vectorMutex2.lock();
+	if(LPR_Vector2.empty()){
+		vectorMutex2.unlock();
 		return;
-
-	LPR_Info* pLPR_Info = &(LPR_Vector2.back());
-	// log_message(INFO,"UploadLPRDataToServer2 %s",pLPR_Info->LicenseNoU8.c_str());
-	ret = SendFlowingInfo(m_RemoteHost2,picId,pLPR_Info);
-	if(ret){
-		ret = SendImgInfo(m_RemoteHost2,picId,pLPR_Info);
 	}
-	// 如果发送成功则从容器中删除
-	if(ret)
-		LPR_Vector2.pop_back();
+	LPR_Info LPR_Info_Tmp = LPR_Vector2.back();
+	vectorMutex2.unlock();
 
+	string picId = GetPicId(m_RemoteHost2);
+	log_message(INFO,"send to %s's picId:%s",m_RemoteHost2.c_str(),picId.c_str());
+
+	// log_message(INFO,"UploadLPRDataToServer2 %s",LPR_Info_Tmp.LicenseNoU8.c_str());
+	ret = SendFlowingInfo(m_RemoteHost2,picId,&LPR_Info_Tmp);
+	if(ret){
+		ret = SendImgInfo(m_RemoteHost2,picId,&LPR_Info_Tmp);
+	}
+
+	// 如果发送成功则从容器中删除
+	if(ret){
+		vectorMutex2.lock();
+		LPR_Vector2.pop_back();
+		vectorMutex2.unlock();
+	}
+		
 	return ;
 }
 void UploadHttpClient::UploadLPRDataToServer3()
 {
 	bool ret;
-	string picId = GetPicId(m_RemoteHost3);
-	std::lock_guard<std::mutex> lock(vectorMutex3);
-	if(LPR_Vector3.empty())
+
+	vectorMutex3.lock();
+	if(LPR_Vector3.empty()){
+		vectorMutex3.unlock();
 		return;
-
-	LPR_Info* pLPR_Info = &(LPR_Vector3.back());
-	// log_message(INFO,"UploadLPRDataToServer3 %s",pLPR_Info->LicenseNoU8.c_str());
-	ret = SendFlowingInfo(m_RemoteHost3,picId,pLPR_Info);
-	if(ret){
-		ret = SendImgInfo(m_RemoteHost3,picId,pLPR_Info);
 	}
-	// 如果发送成功则从容器中删除
-	if(ret)
-		LPR_Vector3.pop_back();
+	LPR_Info LPR_Info_Tmp = LPR_Vector3.back();
+	vectorMutex3.unlock();
 
+	string picId = GetPicId(m_RemoteHost3);
+	log_message(INFO,"send to %s's picId:%s",m_RemoteHost3.c_str(),picId.c_str());
+	
+	// log_message(INFO,"UploadLPRDataToServer3 %s",LPR_Info_Tmp.LicenseNoU8.c_str());
+	ret = SendFlowingInfo(m_RemoteHost3,picId,&LPR_Info_Tmp);
+	if(ret){
+		ret = SendImgInfo(m_RemoteHost3,picId,&LPR_Info_Tmp);
+	}
+
+	// 如果发送成功则从容器中删除
+	if(ret){
+		vectorMutex3.lock();
+		LPR_Vector3.pop_back();
+		vectorMutex3.unlock();
+	}
+		
 	return ;
 }
 
@@ -244,7 +279,7 @@ void UploadHttpClient::ClearTimeoutData(string& remoteHost)
 	// log_message(INFO,"ClearTimeoutData start. LPR_Vector.size：%d",LPR_Vector.size());
 	time_t curTime = time(NULL);
     for (vector<LPR_Info>::iterator iter = pLPR_Vector->begin(); iter != pLPR_Vector->end();) {
-        if (curTime - iter->uploadTime > TIMEOUT_TI) { // 单位秒
+        if (curTime - iter->uploadTime > m_deleteTI) { // 单位秒
 			log_message(INFO,"%s ClearTimeoutData:%s",remoteHost.c_str(),iter->LicenseNoU8.c_str());
             iter = pLPR_Vector->erase(iter);
         } else {

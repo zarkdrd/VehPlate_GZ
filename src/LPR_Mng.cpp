@@ -47,6 +47,45 @@ int setBlocking(int sockfd)
 	return 0;
 }
 
+/*监测线圈线程*/
+void *CoilThread(void *arg)
+{
+    LPR_Mng *pLPRMng = (LPR_Mng *)arg;
+    GPIO frontCoil = pLPRMng->m_frontCoil;
+    int i = 0;
+
+    while(pLPRMng->connetFlag)
+    {
+        // 如果有线圈触发，则进入等待判断
+        if(frontCoil.getGpioValue()){
+            // 延迟0.5秒，看是否仍线圈触发，如果无触发，可能是误触发则跳过
+            usleep(500*1000);
+            if(frontCoil.getGpioValue() == 0){
+                continue;
+            }
+            // 等待两秒看看是否收到车牌识别数据
+            for(i=0; i<4; i++){
+                if(pLPRMng->m_isReceiveFlag){
+                    break;
+                }
+                usleep(500*1000);
+            }
+
+            // 如果超过两秒都还没接收到车牌数据，则手动触发车牌识别
+            if(i>3){
+                log_message(WARN,"线圈触发两秒而无车牌数据->手动触发车牌识别");
+                pLPRMng->sendTriggerLPRCmd();   
+            }
+        }
+        else{
+            // 等线圈无触发时，将接收标志位改为否
+            pLPRMng->m_rFlagMutex.lock();
+            pLPRMng->m_isReceiveFlag = false;
+            pLPRMng->m_rFlagMutex.unlock();
+        }
+        usleep(500*1000);
+    }
+}
 /*车牌识别设备运行线程*/
 void *LPRDeviceThread(void *arg)
 {
@@ -125,12 +164,26 @@ void LPR_Mng::initLPRMng()
 {
     m_connetServerIP = GetLPRServerHost();
     m_connetServerPort = GetLPRServerPort();
+    m_coilThreadFlag = GetCoilThreadFlag();
+
+    // 如果开启线圈线程，则启动GPIO
+    if(m_coilThreadFlag){
+        int coilGpioNum = GetCoilGpioNum();
+        m_frontCoil.initGpio(coilGpioNum);
+        m_isReceiveFlag = false;
+    }
+    
 }
 /*启动车牌识别设备*/
 int  LPR_Mng::startLPRMng()
 {
     connetFlag = true;
     t = new std::thread(LPRDeviceThread,this);
+    // 如果线圈线程开关打开，则启动线圈线程
+    if(m_coilThreadFlag){
+        m_pCoilThread = new std::thread(CoilThread,this);
+    }
+        
     sleep(1);   // 延时以防设备启动未完成
     return 0;
 }
@@ -141,6 +194,12 @@ void LPR_Mng::stopLPRMng()
     t->join();
     delete t;
     t = nullptr;
+    // 同样只有线圈线程开启，才需要回收线程
+    if(m_coilThreadFlag){
+        m_pCoilThread->join();
+        delete m_pCoilThread;
+        m_pCoilThread = nullptr;
+    }
 }
 /*获取上传牌识结果结构体*/
 LPR_Info *LPR_Mng::getUploadInfo(void)
@@ -170,12 +229,12 @@ void LPR_Mng::clearUploadInfo(void)
     m_uploadInfo.uploadTime = 0;
             
 	m_uploadInfo.LPRResult = false;           
-	m_uploadInfo.CapturePictureData.clear(); 
-	m_uploadInfo.AdjustTimeResult = false;      
-	m_uploadInfo.SetOsdResult = false;      
-	m_uploadInfo.ClearOsdResult = false;     
-	m_uploadInfo.RtspUrl.clear();  
-	m_uploadInfo.RestartCameraResult = false;
+	// m_uploadInfo.CapturePictureData.clear(); 
+	// m_uploadInfo.AdjustTimeResult = false;      
+	// m_uploadInfo.SetOsdResult = false;      
+	// m_uploadInfo.ClearOsdResult = false;     
+	// m_uploadInfo.RtspUrl.clear();  
+	// m_uploadInfo.RestartCameraResult = false;
 }
 
 /*发送手动触发车牌识别指令*/
@@ -196,6 +255,11 @@ void LPR_Mng::sendTriggerLPRCmd(void)
 /*上传车牌识别结果*/
 void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char *smallImage,int smallImageSize)
 {
+    // 接收到车牌识别结果，则马上将接收标志位改为真
+    m_rFlagMutex.lock();
+    m_isReceiveFlag = true;
+    m_rFlagMutex.unlock();
+
     LPR_Info uploadInfo;
 
 	// 判断JSON数据有无解析成功
@@ -293,7 +357,7 @@ void LPR_Mng::uploadLPRResult(char *jsonStr,char *bigImage,int bigImageSize,char
     char *smallBase64Image = new char[smallImageSize*2];
     memset(bigBase64Image,0,bigImageSize*2);
     memset(smallBase64Image,0,smallImageSize*2);
-    printf("bigImageSize = %d,smallImageSize = %d\n",bigImageSize,smallImageSize);
+    // printf("bigImageSize = %d,smallImageSize = %d\n",bigImageSize,smallImageSize);
     base64_encode(bigImage,bigBase64Image,bigImageSize);
     base64_encode(smallImage,smallBase64Image,smallImageSize);
     

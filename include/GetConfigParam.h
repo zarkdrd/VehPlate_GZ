@@ -40,5 +40,11 @@ string GetShootPosition(void);
 int GetGantryOrderNum(void);
 // 读取日志路径
 string GetLogPath(void);
+//
+int GetDeleteTI(void);
+
+int GetCoilGpioNum(void);
+
+int GetCoilThreadFlag(void);
 
 #endif // _GETCONFIGPARAM_H_

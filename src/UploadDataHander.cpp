@@ -9,6 +9,7 @@
 #include <iostream>  
 #include <iomanip>  
 #include <sstream> 
+#include <errno.h> 
 
 std::string doubleToString(double value, int precision) {  
     std::ostringstream out;  
@@ -522,7 +523,7 @@ void CreateDir(const char * dirname)
 string UploadHttpClient::GetPicBaseId(string& remoteHost)
 {
 	// 批次内序号
-	int baseBatchNum;
+	int batchNum = 0;
 	// 用于读取接收批次号+批次内序号
 	char rBuf[14] = {0};
 	// 文件描述符与接收返回值
@@ -540,32 +541,33 @@ string UploadHttpClient::GetPicBaseId(string& remoteHost)
 	mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH; // 0666  
   
 	// 打开文件，没有则创建
-	fd = open(txtName.c_str(),O_RDWR|O_CREAT|O_TRUNC, mode);
+	fd = open(txtName.c_str(),O_RDWR|O_CREAT, mode);
 	if(fd < 0){
-		log_message(ERROR,"open error");
+		log_message(ERROR,"open %s error: %s",txtName.c_str(),strerror(errno));
 		return nullptr;
 	}
 
 	ret = read(fd,rBuf,sizeof(rBuf));
 	// printf("ret = %d,rBuf = %s\n",ret,rBuf);
 	if(ret == -1){
-		log_message(ERROR,"read error");
+		log_message(ERROR,"read %s error",txtName.c_str());
 		close(fd); 
 		return nullptr;
 	}else if(ret == 14){
 		char batchNumBuf[4] = {0};
 		memcpy(batchNumBuf,rBuf+10,3);
-		baseBatchNum = atoi(batchNumBuf);
-		if(baseBatchNum == 0){
+		batchNum = atoi(batchNumBuf);
+		if(batchNum == 0){
 			// printf("atoi error\n");
-			log_message(ERROR,"atoi error");
+			log_message(ERROR,"atoi error. %s rBuf:%s",txtName.c_str(),rBuf);
 		}
-		baseBatchNum ++;
+		batchNum ++;
 		// printf("baseBatchNum = %d\n",baseBatchNum);
-		if(baseBatchNum > 999)
-			baseBatchNum = 1;
+		if(batchNum > 999)
+			batchNum = 1;
+	}else{
+		log_message(ERROR,"read %s error. ret:%d, rBuf:%s",txtName.c_str(),ret,rBuf);	
 	}
-
 	// 获取年月日时作为批次号
 	char timestr[11] = {0};
 	GetLocalHHTime(timestr);
@@ -574,19 +576,19 @@ string UploadHttpClient::GetPicBaseId(string& remoteHost)
 	if(strncmp(rBuf,timestr,10) != 0){
 		memcpy(rBuf,timestr,10);
 		// printf("timestr = %s\n",timestr);
-		baseBatchNum = 1;
+		batchNum = 1;
 	}
 	char IdBuf[56] = {0};
 	snprintf(IdBuf,sizeof(IdBuf),"%s%s%s%03d\0",m_gantryId.c_str(),\
-	m_cameraNum.c_str(),timestr,baseBatchNum);
+	m_cameraNum.c_str(),timestr,batchNum);
 	// printf("IdBuf = %s\n",IdBuf);
 
 	char wBuf[14] = {0};
 	memcpy(wBuf,timestr,10);
 	// 将数字转成3位字符串，并写入文件
-	wBuf[10] = (baseBatchNum/100)+'0';
-	wBuf[11] = (baseBatchNum/10)%10+'0';
-	wBuf[12] = (baseBatchNum/1)%10+'0';
+	wBuf[10] = (batchNum/100)+'0';
+	wBuf[11] = (batchNum/10)%10+'0';
+	wBuf[12] = (batchNum/1)%10+'0';
 
 	// 将文件写指针偏移到最开始
 	off_t offset = 0; // 文件偏移量，设置为0表示文件开始
@@ -607,7 +609,7 @@ string UploadHttpClient::GetPicBaseId(string& remoteHost)
 string UploadHttpClient::GetPicId(string& remoteHost)
 {
 	// 批次内序号
-	int baseBatchNum;
+	int batchNum = 0;
 	// 用于读取接收批次号+批次内序号
 	char rBuf[17] = {0};
 	// 文件描述符与接收返回值
@@ -624,29 +626,31 @@ string UploadHttpClient::GetPicId(string& remoteHost)
 	mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH; // 0666  
   
 	// 打开文件，没有则创建
-	fd = open(txtName.c_str(),O_RDWR|O_CREAT|O_TRUNC, mode);
+	fd = open(txtName.c_str(),O_RDWR|O_CREAT, mode);
 	if(fd < 0){
-		log_message(ERROR,"open error");
+		log_message(ERROR,"open %s error: %s",txtName.c_str(),strerror(errno));
 		return nullptr;
 	}
 
 	ret = read(fd,rBuf,sizeof(rBuf));
 	// printf("ret = %d,rBuf = %s\n",ret,rBuf);
 	if(ret == -1){
-		log_message(ERROR,"read error");
+		log_message(ERROR,"read %s error",txtName.c_str());
 		close(fd); 
 		return nullptr;
 	}else if(ret == 17){
 		char batchNumBuf[7] = {0};
 		memcpy(batchNumBuf,rBuf+10,6);
-		baseBatchNum = atoi(batchNumBuf);
-		if(baseBatchNum == 0){
+		batchNum = atoi(batchNumBuf);
+		if(batchNum == 0){
 			printf("atoi error\n");
-			log_message(ERROR,"atoi error");
+			log_message(ERROR,"atoi error. %s rBuf:%s",txtName.c_str(),rBuf);
 		}
-		baseBatchNum ++;
-		if(baseBatchNum > 999999)
-			baseBatchNum = 1;
+		batchNum ++;
+		if(batchNum > 999999)
+			batchNum = 1;
+	}else{
+		log_message(ERROR,"read %s error. ret:%d, rBuf:%s",txtName.c_str(),ret,rBuf);	
 	}
 
 	// 获取年月日时作为批次号
@@ -657,22 +661,22 @@ string UploadHttpClient::GetPicId(string& remoteHost)
 	if(strncmp(rBuf,timestr,10) != 0){
 		memcpy(rBuf,timestr,10);
 		// printf("timestr = %s\n",timestr);
-		baseBatchNum = 1;
+		batchNum = 1;
 	}
 	char IdBuf[56] = {0};
 	snprintf(IdBuf,sizeof(IdBuf),"%s%s%s%06d\0",m_gantryId.c_str(),\
-	m_cameraNum.c_str(),timestr,baseBatchNum);
+	m_cameraNum.c_str(),timestr,batchNum);
 	// printf("IdBuf = %s\n",IdBuf);
 
 	char wBuf[17] = {0};
 	memcpy(wBuf,timestr,10);
-	// 将数字转成3位字符串，并写入文件
-	wBuf[10] = (baseBatchNum/100000)+'0';
-	wBuf[11] = (baseBatchNum/10000)%10+'0';
-	wBuf[12] = (baseBatchNum/1000)%10+'0';
-	wBuf[13] = (baseBatchNum/100)%10+'0';
-	wBuf[14] = (baseBatchNum/10)%10+'0';
-	wBuf[15] = (baseBatchNum/1)%10+'0';
+	// 将数字转成6位字符串，并写入文件
+	wBuf[10] = (batchNum/100000)+'0';
+	wBuf[11] = (batchNum/10000)%10+'0';
+	wBuf[12] = (batchNum/1000)%10+'0';
+	wBuf[13] = (batchNum/100)%10+'0';
+	wBuf[14] = (batchNum/10)%10+'0';
+	wBuf[15] = (batchNum/1)%10+'0';
 
 	// 将文件写指针偏移到最开始
 	off_t offset = 0; // 文件偏移量，设置为0表示文件开始
@@ -693,7 +697,7 @@ string UploadHttpClient::GetPicId(string& remoteHost)
 string UploadHttpClient::GetStateId(string& remoteHost)
 {
 	// 批次内序号
-	int batchNum;
+	int batchNum = 0;
 	// 用于读取接收批次号+批次内序号
 	char rBuf[14] = {0};
 	// 文件描述符与接收返回值
@@ -710,16 +714,16 @@ string UploadHttpClient::GetStateId(string& remoteHost)
 	mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH; // 0666  
   
 	// 打开文件，没有则创建
-	fd = open(txtName.c_str(),O_RDWR|O_CREAT|O_TRUNC, mode);
+	fd = open(txtName.c_str(),O_RDWR|O_CREAT, mode);
 	if(fd < 0){
-		log_message(ERROR,"open error");
+		log_message(ERROR,"open %s error: %s",txtName.c_str(),strerror(errno));
 		return nullptr;
 	}
 
 	ret = read(fd,rBuf,sizeof(rBuf));
 	// printf("ret = %d,rBuf = %s\n",ret,rBuf);
 	if(ret == -1){
-		log_message(ERROR,"read error");
+		log_message(ERROR,"read %s error",txtName.c_str());
 		close(fd); 
 		return nullptr;
 	}else if(ret == 14){
@@ -728,12 +732,14 @@ string UploadHttpClient::GetStateId(string& remoteHost)
 		batchNum = atoi(batchNumBuf);
 		if(batchNum == 0){
 			// printf("atoi error\n");
-			log_message(ERROR,"atoi error");
+			log_message(ERROR,"atoi error. %s rBuf:%s",rBuf);
 		}
 		batchNum ++;
-		// printf("baseBatchNum = %d\n",baseBatchNum);
+		// printf("batchNum = %d\n",batchNum);
 		if(batchNum > 999)
 			batchNum = 1;
+	}else{
+		log_message(ERROR,"read %s error. ret:%d, rBuf:%s",txtName.c_str(),ret,rBuf);	
 	}
 
 	// 获取年月日时作为批次号

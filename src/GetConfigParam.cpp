@@ -265,3 +265,59 @@ string GetLogPath(void)
 
     return LogPath;
 }
+// 读取删除容器中过时数据的时间间隔
+int GetDeleteTI(void)
+{
+    int DeleteTI;
+    try{
+        DeleteTI = g_config.GetIntValue("INFO","DeleteTI",0);
+    }catch(string Msg){
+        log_message(ERROR,"读取配置文件失败，原因是：%s",Msg.c_str());
+        return -1;
+    }
+    catch(...){
+        log_message(ERROR,"读取配置文件失败，原因未知");
+        return -1;
+    }
+    log_message(INFO,"读取到配置文件信息，[INFO.DeleteTI]:%d",DeleteTI);
+
+    return DeleteTI;
+}
+
+// 读取线圈的gpio编号
+int GetCoilGpioNum(void)
+{
+    int CoilGpioNum;
+    try{
+        CoilGpioNum = g_config.GetIntValue("INFO","CoilGpioNum",0);
+    }catch(string Msg){
+        log_message(ERROR,"读取配置文件失败，原因是：%s",Msg.c_str());
+        return -1;
+    }
+    catch(...){
+        log_message(ERROR,"读取配置文件失败，原因未知");
+        return -1;
+    }
+    log_message(INFO,"读取到配置文件信息，[INFO.CoilGpioNum]:%d",CoilGpioNum);
+
+    return CoilGpioNum;
+}
+
+// 读取监测线圈线程启动开关
+int GetCoilThreadFlag(void)
+{
+    int CoilThreadFlag;
+    try{
+        CoilThreadFlag = g_config.GetIntValue("INFO","CoilThreadFlag",0);
+    }catch(string Msg){
+        log_message(ERROR,"读取配置文件失败，原因是：%s",Msg.c_str());
+        return -1;
+    }
+    catch(...){
+        log_message(ERROR,"读取配置文件失败，原因未知");
+        return -1;
+    }
+    log_message(INFO,"读取到配置文件信息，[INFO.CoilThreadFlag]:%d",CoilThreadFlag);
+
+    return CoilThreadFlag;
+}

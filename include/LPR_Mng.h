@@ -5,6 +5,7 @@
 #include <thread>
 #include <mutex>
 #include <condition_variable>
+#include "GPIO.h"
 
 using std::string;
 using std::thread;
@@ -25,12 +26,12 @@ typedef struct VIDEO_UPLOAD_PICTURE_JSON {
     time_t uploadTime;          // 数据上传保存时间
 
     bool LPRResult;             // 车牌识别结果
-    string CapturePictureData;  // 抓拍图片数据
-    bool AdjustTimeResult;      // 校时结果
-    bool SetOsdResult;          // 设置相机字符叠加内容结果
-    bool ClearOsdResult;        // 清除相机字符叠加内容结果
-    string RtspUrl;             // RTSP视频流地址
-    bool RestartCameraResult;   // 重启相机结果
+    // string CapturePictureData;  // 抓拍图片数据
+    // bool AdjustTimeResult;      // 校时结果
+    // bool SetOsdResult;          // 设置相机字符叠加内容结果
+    // bool ClearOsdResult;        // 清除相机字符叠加内容结果
+    // string RtspUrl;             // RTSP视频流地址
+    // bool RestartCameraResult;   // 重启相机结果
 
 } LPR_Info;
 
@@ -46,6 +47,7 @@ public:
     int  startLPRMng();
     void stopLPRMng();
     friend void *LPRDeviceThread(void *arg);
+    friend void *CoilThread(void *arg);
 
     void clearUploadInfo(void);
     LPR_Info *getUploadInfo(void);
@@ -80,6 +82,12 @@ private:
     thread *t;                      // 车牌识别设备线程
     mutex m_uploadMutex;            // 保护上传牌识结果结构体的互斥锁
     condition_variable m_uploadCV;  // 控制等待上传完成的条件标量
+
+    int m_coilThreadFlag;           // 监测线圈线程启动开关
+    GPIO m_frontCoil;               // 车牌识别设备的前面线圈
+    bool m_isReceiveFlag;           // 当线圈触发时是否接收到车牌数据
+    mutex m_rFlagMutex;             // 保护公共变量m_isReceiveFlag的锁
+    thread *m_pCoilThread;          // 监测实体线圈状态线程
 };
 
 #endif 
